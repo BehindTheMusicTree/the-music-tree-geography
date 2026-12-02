@@ -74,7 +74,7 @@ jobs:
           uv pip install --python "$RUNNER_TEMP/geography-processing/bin/python" "${wheel}[processing]" pytest==9.1.1
           test_dir="$PWD/tests"
           cd "$RUNNER_TEMP"
-          "$RUNNER_TEMP/geography-processing/bin/python" -I -m pytest "$test_dir" --import-mode=importlib -q
+          "$RUNNER_TEMP/geography-processing/bin/python" -I -m pytest "$test_dir" --import-mode=importlib -o addopts="" -q
 
   coverage:
     needs: [route, pytest]
