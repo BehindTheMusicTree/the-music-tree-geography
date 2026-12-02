@@ -22,9 +22,7 @@ jobs:
       - uses: astral-sh/setup-uv@v5
         with:
           python-version: "3.12"
-      - run: uv sync --frozen --extra processing
-      - run: uv run ruff check .
-      - run: uv run ruff format --check .
+      - run: bash scripts/check.sh
       - run: uvx --from actionlint-py==1.7.12.25 actionlint
 
   test:
