@@ -2,6 +2,17 @@
 
 Release Please generates the release notes below from Conventional Commit PR titles. Changes made before the adoption are archived in [the previous Unreleased section](https://github.com/BehindTheMusicTree/the-music-tree-geography/blob/5f23fec/CHANGELOG.md#unreleased).
 
+## [0.3.0](https://github.com/BehindTheMusicTree/the-music-tree-geography/compare/v0.2.0...v0.3.0) (2026-12-02)
+
+
+### ⚠ BREAKING CHANGES
+
+* never infer an end for a current entity ([#21](https://github.com/BehindTheMusicTree/the-music-tree-geography/issues/21))
+
+### Features
+
+* never infer an end for a current entity ([#21](https://github.com/BehindTheMusicTree/the-music-tree-geography/issues/21)) ([0c0613e](https://github.com/BehindTheMusicTree/the-music-tree-geography/commit/0c0613e7e2b0ceb4117b28515f0401a10b260583))
+
 ## [0.2.0](https://github.com/BehindTheMusicTree/the-music-tree-geography/compare/v0.1.0...v0.2.0) (2026-12-02)
 
 
