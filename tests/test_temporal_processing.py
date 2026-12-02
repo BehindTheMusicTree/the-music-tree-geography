@@ -59,6 +59,7 @@ def test_temporal_priorities_provenance_unknowns_and_curated_overrides():
             neighbour_claims=pl.DataFrame(schema=CLAIM_SCHEMA),
             instance_qualifiers=pl.DataFrame(schema=QUALIFIER_SCHEMA),
             cliopatria=pl.DataFrame(schema=CLIOPATRIA_SCHEMA),
+            current_entity_ids=frozenset(),
         ).to_dicts()
     }
     assert (rows["Q1"]["start_year"], rows["Q1"]["start_source"], rows["Q1"]["start_precision"]) == (-3500, "P571", 7)
@@ -69,7 +70,9 @@ def test_temporal_priorities_provenance_unknowns_and_curated_overrides():
     assert (rows["lang1"]["start_year"], rows["lang1"]["end_source"]) == (1800, "glottolog")
 
 
-def _resolve(claims, entities, *, neighbour_claims=(), instance_qualifiers=(), cliopatria=(), overrides=None):
+def _resolve(
+    claims, entities, *, neighbour_claims=(), instance_qualifiers=(), cliopatria=(), overrides=None, current=()
+):
     ids = [entity for entity in entities]
     return {
         row["entity_id"]: row
@@ -90,6 +93,7 @@ def _resolve(claims, entities, *, neighbour_claims=(), instance_qualifiers=(), c
             neighbour_claims=pl.DataFrame(neighbour_claims, schema=CLAIM_SCHEMA, orient="row"),
             instance_qualifiers=pl.DataFrame(instance_qualifiers, schema=QUALIFIER_SCHEMA, orient="row"),
             cliopatria=pl.DataFrame(cliopatria, schema=CLIOPATRIA_SCHEMA, orient="row"),
+            current_entity_ids=frozenset(current),
         ).to_dicts()
     }
 
@@ -185,3 +189,30 @@ def test_new_sources_rank_below_existing_ones_and_ignore_self_edges_and_null_ran
     assert rows["Q3"]["start_year"] is None
     assert (rows["Q4"]["end_year"], rows["Q4"]["end_source"]) == (1700, "instance_qualifier")
     assert (rows["Q5"]["start_year"], rows["Q5"]["start_source"]) == (1900, "succession")
+
+
+def test_current_entities_drop_inferred_ends_but_keep_own_dates_and_curation():
+    rows = _resolve(
+        [
+            ("Q1", "P571", "+1500-01-01T00:00:00Z", 9),
+            ("Q1", "P1366", "Q9", None),
+            ("Q9", "P580", "+1784-01-01T00:00:00Z", 9),
+            ("Q2", "P576", "+2015-01-01T00:00:00Z", 9),
+            ("Q3", "P571", "+1500-01-01T00:00:00Z", 9),
+            ("Q5", "P1366", "Q9", None),
+        ],
+        ["Q1", "Q2", "Q3", "Q4", "Q5"],
+        instance_qualifiers=[("Q1", "s1", "normal", "P582", "+1960-01-01T00:00:00Z", 9)],
+        cliopatria=[("Q1", 1400, 1931), ("Q2", 1000, 1100), ("Q3", 1400, 1700), ("Q4", 1200, 1300)],
+        overrides=pl.DataFrame(
+            {"entity_id": ["Q3"], "start_year": [None], "end_year": [1800]},
+            schema={"entity_id": pl.String, "start_year": pl.Int32, "end_year": pl.Int32},
+        ),
+        current=["Q1", "Q2", "Q3", "Q5"],
+    )
+    assert (rows["Q1"]["start_year"], rows["Q1"]["start_source"]) == (1500, "P571")
+    assert rows["Q1"]["end_year"] is None
+    assert (rows["Q2"]["end_year"], rows["Q2"]["end_source"]) == (2015, "P576")
+    assert (rows["Q3"]["end_year"], rows["Q3"]["end_source"]) == (1800, "curation")
+    assert (rows["Q4"]["end_year"], rows["Q4"]["end_source"]) == (1300, "cliopatria")
+    assert rows["Q5"]["end_year"] is None
