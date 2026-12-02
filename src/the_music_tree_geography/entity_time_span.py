@@ -206,15 +206,15 @@ def resolve_time_spans(
         ]
     )
 
-    inferred_ends = (pl.col("side") == "end") & (pl.col("priority") >= INSTANCE_QUALIFIER_PRIORITY)
-    dropped = candidates.filter(inferred_ends & pl.col("entity_id").is_in(list(current_entity_ids)))
-    if dropped.height:
-        logger.info("dropped inferred ends of %d current entities", dropped["entity_id"].n_unique())
-        candidates = candidates.join(
-            dropped.select("entity_id", "side", "priority", "year", "source"),
-            on=["entity_id", "side", "priority", "year", "source"],
-            how="anti",
-        )
+    dropped = (
+        (pl.col("side") == "end")
+        & (pl.col("priority") >= INSTANCE_QUALIFIER_PRIORITY)
+        & pl.col("entity_id").is_in(list(current_entity_ids))
+    )
+    dropped_entities = candidates.filter(dropped)["entity_id"].n_unique()
+    if dropped_entities:
+        logger.info("dropped inferred ends of %d current entities", dropped_entities)
+        candidates = candidates.filter(~dropped)
 
     time_span = (
         entities.join(_best(candidates, "start", latest=False), on="entity_id", how="left")
