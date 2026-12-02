@@ -1,10 +1,11 @@
-name: Validate
+# Managed by Copier: `copier update` bumps the pins and merges upstream changes with local edits.
+# Add repo-specific jobs in this file: `Tests success` only aggregates the jobs listed in its `needs`.
+name: CI
 
 on:
-  push:
-    branches: [main]
   pull_request:
-    branches: [main]
+  push:
+    branches: [main, develop]
 
 permissions:
   contents: read
@@ -14,19 +15,39 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  route:
+    uses: BehindTheMusicTree/github-workflows/.github/workflows/pr-route.yml@00092729e18625c0a305c96ec35d0247fdc78868
+
   lint:
-    name: Lint
+    uses: BehindTheMusicTree/github-workflows/.github/workflows/python-check.yml@00092729e18625c0a305c96ec35d0247fdc78868
+    with:
+      target: lint
+      uv-sync-args: "--extra processing"
+
+  pytest:
+    needs: [route]
+    if: needs.route.outputs.applicable == 'true'
+    uses: BehindTheMusicTree/github-workflows/.github/workflows/python-check.yml@00092729e18625c0a305c96ec35d0247fdc78868
+    with:
+      target: test
+      coverage-artifact: coverage-pytest
+      uv-sync-args: "--extra processing"
+
+  actionlint:
+    needs: [route]
+    if: needs.route.outputs.applicable == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
         with:
           python-version: "3.12"
-      - run: bash scripts/check.sh
       - run: uvx --from actionlint-py==1.7.12.25 actionlint
 
-  test:
-    name: Tests (Python ${{ matrix.python }})
+  wheel-contracts:
+    name: Wheel contracts (Python ${{ matrix.python }})
+    needs: [route]
+    if: needs.route.outputs.applicable == 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -53,38 +74,21 @@ jobs:
           uv pip install --python "$RUNNER_TEMP/geography-processing/bin/python" "${wheel}[processing]" pytest==9.1.1
           test_dir="$PWD/tests"
           cd "$RUNNER_TEMP"
-          "$RUNNER_TEMP/geography-processing/bin/python" -I -m pytest "$test_dir" --import-mode=importlib -q
-
-  pytest:
-    name: Pytest coverage run
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-        with:
-          python-version: "3.12"
-      - run: uv sync --frozen --extra processing
-      - name: Run the tests from the checkout with coverage
-        run: uv run pytest --cov=the_music_tree_geography --cov-branch --cov-report=xml:coverage-pytest.xml --cov-fail-under=0
-      - name: Upload coverage report
-        uses: actions/upload-artifact@v4
-        with:
-          name: coverage-pytest
-          path: coverage-pytest.xml
-          if-no-files-found: error
+          "$RUNNER_TEMP/geography-processing/bin/python" -I -m pytest "$test_dir" --import-mode=importlib -o addopts="" -q
 
   coverage:
-    needs: pytest
-    permissions:
-      contents: read
-    uses: BehindTheMusicTree/github-workflows/.github/workflows/coverage.yml@3c6f2441802eb0c75432ad0c629d9775e652ed8c # v6.7.0
+    needs: [route, pytest]
+    if: needs.route.outputs.applicable == 'true'
+    uses: BehindTheMusicTree/github-workflows/.github/workflows/coverage.yml@00092729e18625c0a305c96ec35d0247fdc78868
 
   tests-success:
     name: Tests success
-    needs: [test, pytest, coverage]
     if: always()
+    needs: [route, pytest, actionlint, wheel-contracts, coverage]
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - env:
           NEEDS: ${{ toJSON(needs) }}
-        run: jq -e 'all(.[]; .result == "success")' <<<"$NEEDS"
+        run: |
+          jq -e --arg scope route '.[$scope] as $s | del(.[$scope]) as $rest | $s.result == "success" and ($rest | length) > 0 and (if $s.outputs.applicable == "true" then all($rest[]; .result == "success") elif $s.outputs.applicable == "false" then all($rest[]; .result == "skipped") else false end)' <<<"$NEEDS"
