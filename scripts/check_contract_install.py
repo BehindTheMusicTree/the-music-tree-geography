@@ -18,7 +18,7 @@ evidence = SpatialEvidence(statement.child_id, statement.parent_id, statement.so
 decision = RelationDecision("Q1", "Q2", "unknown", (evidence,), False)
 assert decision.evidence[0].statement_id == "Q1$statement"
 try:
-    statement.parent_id = "Q3"
+    setattr(statement, "parent_id", "Q3")
 except FrozenInstanceError:
     pass
 else:

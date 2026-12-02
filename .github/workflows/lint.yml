@@ -1,0 +1,17 @@
+# Shared pre-commit in CI — delegates to the org reusable workflow; `copier update` bumps the pin.
+name: Lint
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  lint:
+    uses: BehindTheMusicTree/python-project-standards/.github/workflows/reusable-pre-commit.yml@v5.3.0
+    with:
+      install-command: |
+        python -m pip install --upgrade pip uv
+        uv sync --frozen --extra processing
+
+      pre-commit-command: uv run --frozen pre-commit run --all-files
