@@ -1,0 +1,91 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Keep every main push so a newer run cannot replace a pending release.
+concurrency:
+  group: publish-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    permissions:
+      contents: write
+    uses: BehindTheMusicTree/github-workflows/.github/workflows/release-tag.yml@3c6f2441802eb0c75432ad0c629d9775e652ed8c # v6.7.0
+    with:
+      app-id: ${{ vars.RELEASE_APP_ID }}
+    secrets:
+      release-app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
+  publish:
+    needs: tag
+    if: needs.tag.outputs.tag != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Checkout release foundation
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          repository: BehindTheMusicTree/github-workflows
+          ref: 3c6f2441802eb0c75432ad0c629d9775e652ed8c # v6.7.0
+          path: .release-foundation
+          persist-credentials: false
+
+      - name: Validate tag and release notes
+        env:
+          RELEASE_TAG: ${{ needs.tag.outputs.tag }}
+        run: python3 .release-foundation/release/github-release.py notes "$RUNNER_TEMP/release-notes.md"
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+
+      - run: uv build
+
+      - name: Check built artifacts match the tag
+        env:
+          RELEASE_TAG: ${{ needs.tag.outputs.tag }}
+        run: |
+          version="${RELEASE_TAG#v}"
+          expected="the_music_tree_geography-${version}-py3-none-any.whl
+          the_music_tree_geography-${version}.tar.gz"
+          actual="$(ls dist)"
+          if [ "$actual" != "$(printf '%s\n' "$expected" | sort)" ]; then
+            echo "Unexpected dist contents for ${RELEASE_TAG}:" >&2
+            echo "$actual" >&2
+            exit 1
+          fi
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
+        with:
+          tag_name: ${{ needs.tag.outputs.tag }}
+          body_path: ${{ runner.temp }}/release-notes.md
+          files: dist/*
+          overwrite_files: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  release-please:
+    needs: [tag, publish]
+    # Ordinary pushes have no tag, so publication is skipped and reconciliation still runs.
+    if: ${{ !cancelled() && needs.tag.result == 'success' && (needs.tag.outputs.tag == '' || needs.publish.result == 'success') }}
+    uses: BehindTheMusicTree/github-workflows/.github/workflows/release-please.yml@3c6f2441802eb0c75432ad0c629d9775e652ed8c # v6.7.0
+    with:
+      app-id: ${{ vars.RELEASE_PR_APP_ID }}
+      auto-merge: true
+      release-policies: .github/release-policy.json
+    secrets:
+      release-pr-app-private-key: ${{ secrets.RELEASE_PR_APP_PRIVATE_KEY }}
