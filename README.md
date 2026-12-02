@@ -35,9 +35,12 @@ stay null, and succession edges remain evidence rather than musical membership.
 `resolve_time_spans` takes three further keyword-only frames: `neighbour_claims`
 (date claims of replaced/replacing items outside the entity set),
 `instance_qualifiers` (`P582` qualifying `P31`) and `cliopatria`
-(`wikidata_id, from_year, to_year`). Source precedence, lowest number winning:
-`P571`/`P576`, `P580`/`P582`, `period`, `glottolog`, `instance_qualifier`,
-`succession`, `cliopatria`; curated overrides always win.
+(`wikidata_id, from_year, to_year`, a null `to_year` meaning ongoing). Per side,
+the lowest priority wins: `P571`/`P576` (1), `P580`/`P582` (2), `period` (3),
+`glottolog` (4), `instance_qualifier` (5, end only), `succession` (6: start from
+the end of a `P1365` predecessor, end from the start of a `P1366` successor, using
+only the neighbour's own priority 1-2 dates; `neighbour_claims` is merged with
+`claims`), `cliopatria` (7, no precision); curated overrides always win.
 
 The recorded staging-anchor regression stays in pipelines because it validates
 its Wikidata Bronze producer schema. Standalone processing tests here use local

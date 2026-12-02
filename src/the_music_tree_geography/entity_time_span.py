@@ -94,7 +94,7 @@ def _apply_overrides(time_span: pl.DataFrame, overrides: pl.DataFrame) -> pl.Dat
 def _instance_qualifier_candidates(instance_qualifiers: pl.DataFrame, crosswalk: pl.DataFrame) -> pl.DataFrame:
     # A P580 qualifying P31 of a "former commune" dates its abolition, so only the end side is read.
     return (
-        instance_qualifiers.filter((pl.col("rank") != "deprecated") & (pl.col("qualifier_property") == "P582"))
+        instance_qualifiers.filter(pl.col("rank").ne_missing("deprecated") & (pl.col("qualifier_property") == "P582"))
         .with_columns(pl.col("value").str.extract(YEAR_PATTERN, 1).cast(pl.Int64).alias("year"))
         .drop_nulls("year")
         .filter(pl.col("year") >= MIN_YEAR)
@@ -121,6 +121,7 @@ def _succession_candidates(
     edges = pl.DataFrame({"property": ["P1365", "P1366"], "neighbour_side": ["end", "start"], "side": ["start", "end"]})
     return (
         claims.join(edges, on="property")
+        .filter(pl.col("value") != pl.col("item_id"))
         .join(crosswalk, left_on="item_id", right_on="wikidata_id")
         .join(neighbour_dates, left_on=["value", "neighbour_side"], right_on=["neighbour_id", "neighbour_side"])
         .select(
