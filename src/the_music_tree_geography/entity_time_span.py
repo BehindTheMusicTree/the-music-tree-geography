@@ -162,6 +162,7 @@ def resolve_time_spans(
     neighbour_claims: pl.DataFrame,
     instance_qualifiers: pl.DataFrame,
     cliopatria: pl.DataFrame,
+    current_entity_ids: frozenset[str],
 ) -> pl.DataFrame:
     dated = dated_claims(claims)
     own = dated.join(crosswalk, left_on="item_id", right_on="wikidata_id").select(
@@ -204,6 +205,16 @@ def resolve_time_spans(
             _cliopatria_candidates(cliopatria, crosswalk),
         ]
     )
+
+    inferred_ends = (pl.col("side") == "end") & (pl.col("priority") >= INSTANCE_QUALIFIER_PRIORITY)
+    dropped = candidates.filter(inferred_ends & pl.col("entity_id").is_in(list(current_entity_ids)))
+    if dropped.height:
+        logger.info("dropped inferred ends of %d current entities", dropped["entity_id"].n_unique())
+        candidates = candidates.join(
+            dropped.select("entity_id", "side", "priority", "year", "source"),
+            on=["entity_id", "side", "priority", "year", "source"],
+            how="anti",
+        )
 
     time_span = (
         entities.join(_best(candidates, "start", latest=False), on="entity_id", how="left")
