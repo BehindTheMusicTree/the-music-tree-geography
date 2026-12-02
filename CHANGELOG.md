@@ -2,6 +2,22 @@
 
 Release Please generates the release notes below from Conventional Commit PR titles. Changes made before the adoption are archived in [the previous Unreleased section](https://github.com/BehindTheMusicTree/the-music-tree-geography/blob/5f23fec/CHANGELOG.md#unreleased).
 
+## [0.2.0](https://github.com/BehindTheMusicTree/the-music-tree-geography/compare/v0.1.0...v0.2.0) (2026-12-02)
+
+
+### ⚠ BREAKING CHANGES
+
+* add instance qualifier, succession and cliopatria dates ([#15](https://github.com/BehindTheMusicTree/the-music-tree-geography/issues/15))
+
+### Features
+
+* add instance qualifier, succession and cliopatria dates ([#15](https://github.com/BehindTheMusicTree/the-music-tree-geography/issues/15)) ([c518c7b](https://github.com/BehindTheMusicTree/the-music-tree-geography/commit/c518c7b34b67ebac282d0f4eda4ce9714e8fee70))
+
+
+### Documentation
+
+* **ci:** list the required org conformance check ([#11](https://github.com/BehindTheMusicTree/the-music-tree-geography/issues/11)) ([8e5b987](https://github.com/BehindTheMusicTree/the-music-tree-geography/commit/8e5b987e9b4dd25641e4497a123b2a660c279784))
+
 ## [0.1.0] - 2026-11-14
 
 ### Fixed
