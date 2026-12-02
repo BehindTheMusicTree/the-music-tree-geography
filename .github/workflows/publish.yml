@@ -35,20 +35,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Checkout release foundation
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-        with:
-          repository: BehindTheMusicTree/github-workflows
-          ref: 3c6f2441802eb0c75432ad0c629d9775e652ed8c # v6.7.0
-          path: .release-foundation
-          persist-credentials: false
-
-      - name: Validate tag and release notes
-        env:
-          RELEASE_TAG: ${{ needs.tag.outputs.tag }}
-        run: python3 .release-foundation/release/github-release.py notes "$RUNNER_TEMP/release-notes.md"
-
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
         with:
           python-version: "3.12"
 
@@ -67,6 +54,20 @@ jobs:
             echo "$actual" >&2
             exit 1
           fi
+
+      # Checked out after the build: the sdist packs every untracked workspace file.
+      - name: Checkout release foundation
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          repository: BehindTheMusicTree/github-workflows
+          ref: 3c6f2441802eb0c75432ad0c629d9775e652ed8c # v6.7.0
+          path: .release-foundation
+          persist-credentials: false
+
+      - name: Validate tag and release notes
+        env:
+          RELEASE_TAG: ${{ needs.tag.outputs.tag }}
+        run: python3 .release-foundation/release/github-release.py notes "$RUNNER_TEMP/release-notes.md"
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
