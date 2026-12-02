@@ -32,6 +32,13 @@ Parquet paths and musical interpretation. Callers pass frames and overrides into
 these functions return frames without reading or writing artifacts. Unknown dates
 stay null, and succession edges remain evidence rather than musical membership.
 
+`resolve_time_spans` takes three further keyword-only frames: `neighbour_claims`
+(date claims of replaced/replacing items outside the entity set),
+`instance_qualifiers` (`P582` qualifying `P31`) and `cliopatria`
+(`wikidata_id, from_year, to_year`). Source precedence, lowest number winning:
+`P571`/`P576`, `P580`/`P582`, `period`, `glottolog`, `instance_qualifier`,
+`succession`, `cliopatria`; curated overrides always win.
+
 The recorded staging-anchor regression stays in pipelines because it validates
 its Wikidata Bronze producer schema. Standalone processing tests here use local
 synthetic inputs; neither pipelines nor Django is a runtime/test dependency.

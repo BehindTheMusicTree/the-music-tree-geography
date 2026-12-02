@@ -15,6 +15,12 @@ DATE_PROPERTIES = pl.DataFrame(
 )
 PERIOD_PRIORITY = 3
 GLOTTOLOG_PRIORITY = 4
+INSTANCE_QUALIFIER_PRIORITY = 5
+SUCCESSION_PRIORITY = 6
+CLIOPATRIA_PRIORITY = 7
+# A neighbour only lends its own dated claims (P571/P576, P580/P582): chaining through periods or other neighbours
+# would propagate the weakest sources.
+NEIGHBOUR_MAX_PRIORITY = 2
 YEAR_PATTERN = r"^\+?(-?\d+)-"
 # Geological periods (Proterozoic starts at -2.5 billion) overflow Int32 and predate any human tradition.
 MIN_YEAR = -10_000_000
@@ -85,12 +91,76 @@ def _apply_overrides(time_span: pl.DataFrame, overrides: pl.DataFrame) -> pl.Dat
     ).select(time_span.columns)
 
 
+def _instance_qualifier_candidates(instance_qualifiers: pl.DataFrame, crosswalk: pl.DataFrame) -> pl.DataFrame:
+    # A P580 qualifying P31 of a "former commune" dates its abolition, so only the end side is read.
+    return (
+        instance_qualifiers.filter((pl.col("rank") != "deprecated") & (pl.col("qualifier_property") == "P582"))
+        .with_columns(pl.col("value").str.extract(YEAR_PATTERN, 1).cast(pl.Int64).alias("year"))
+        .drop_nulls("year")
+        .filter(pl.col("year") >= MIN_YEAR)
+        .join(crosswalk, left_on="item_id", right_on="wikidata_id")
+        .select(
+            "entity_id",
+            pl.lit("end").alias("side"),
+            pl.lit(INSTANCE_QUALIFIER_PRIORITY, pl.Int8).alias("priority"),
+            pl.col("year").cast(pl.Int32),
+            pl.col("time_precision").alias("precision"),
+            pl.lit("instance_qualifier").alias("source"),
+        )
+    )
+
+
+def _succession_candidates(
+    claims: pl.DataFrame, neighbour_claims: pl.DataFrame, crosswalk: pl.DataFrame
+) -> pl.DataFrame:
+    neighbour_dates = (
+        dated_claims(pl.concat([claims, neighbour_claims]).unique())
+        .filter(pl.col("priority") <= NEIGHBOUR_MAX_PRIORITY)
+        .select(pl.col("item_id").alias("neighbour_id"), pl.col("side").alias("neighbour_side"), "year", "precision")
+    )
+    edges = pl.DataFrame({"property": ["P1365", "P1366"], "neighbour_side": ["end", "start"], "side": ["start", "end"]})
+    return (
+        claims.join(edges, on="property")
+        .join(crosswalk, left_on="item_id", right_on="wikidata_id")
+        .join(neighbour_dates, left_on=["value", "neighbour_side"], right_on=["neighbour_id", "neighbour_side"])
+        .select(
+            "entity_id",
+            "side",
+            pl.lit(SUCCESSION_PRIORITY, pl.Int8).alias("priority"),
+            "year",
+            "precision",
+            pl.lit("succession").alias("source"),
+        )
+    )
+
+
+def _cliopatria_candidates(cliopatria: pl.DataFrame, crosswalk: pl.DataFrame) -> pl.DataFrame:
+    joined = cliopatria.join(crosswalk, on="wikidata_id")
+    return pl.concat(
+        [
+            joined.select(
+                "entity_id",
+                pl.lit(side).alias("side"),
+                pl.lit(CLIOPATRIA_PRIORITY, pl.Int8).alias("priority"),
+                pl.col(column).cast(pl.Int32).alias("year"),
+                pl.lit(None, pl.Int8).alias("precision"),
+                pl.lit("cliopatria").alias("source"),
+            ).drop_nulls("year")
+            for side, column in (("start", "from_year"), ("end", "to_year"))
+        ]
+    )
+
+
 def resolve_time_spans(
     languoids: pl.DataFrame,
     claims: pl.DataFrame,
     entities: pl.DataFrame,
     crosswalk: pl.DataFrame,
     overrides: pl.DataFrame,
+    *,
+    neighbour_claims: pl.DataFrame,
+    instance_qualifiers: pl.DataFrame,
+    cliopatria: pl.DataFrame,
 ) -> pl.DataFrame:
     dated = dated_claims(claims)
     own = dated.join(crosswalk, left_on="item_id", right_on="wikidata_id").select(
@@ -123,7 +193,16 @@ def resolve_time_spans(
             for side, column in (("start", "first_year_of_documentation"), ("end", "last_year_of_documentation"))
         ]
     )
-    candidates = pl.concat([own, periods, documentation])
+    candidates = pl.concat(
+        [
+            own,
+            periods,
+            documentation,
+            _instance_qualifier_candidates(instance_qualifiers, crosswalk),
+            _succession_candidates(claims, neighbour_claims, crosswalk),
+            _cliopatria_candidates(cliopatria, crosswalk),
+        ]
+    )
 
     time_span = (
         entities.join(_best(candidates, "start", latest=False), on="entity_id", how="left")
