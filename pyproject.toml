@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "the-music-tree-geography"
-version = "0.2.0"
+version = "0.3.0"
 description = "Geographic evidence, historical scope and spatial relation resolution"
 requires-python = ">=3.12"
 readme = "README.md"
