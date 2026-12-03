@@ -15,4 +15,4 @@ concurrency:
 
 jobs:
   pr-title:
-    uses: BehindTheMusicTree/github-workflows/.github/workflows/pr-title.yml@3c6f2441802eb0c75432ad0c629d9775e652ed8c # v6.7.0
+    uses: BehindTheMusicTree/github-workflows/.github/workflows/pr-title.yml@b6b1f3922b06554dceac5fec7e7e5746b9bf7373 # v6.9.0
