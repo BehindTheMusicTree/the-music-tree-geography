@@ -49,12 +49,55 @@ def _best(candidates: pl.DataFrame, side: str, *, latest: bool) -> pl.DataFrame:
             nulls_last=True,
         )
         .unique("entity_id", keep="first", maintain_order=True)
-        .select(
-            "entity_id",
-            pl.col("year").alias(f"{side}_year"),
-            pl.col("precision").alias(f"{side}_precision"),
-            pl.col("source").alias(f"{side}_source"),
+    )
+
+
+def _bounds(entities: pl.DataFrame, candidates: pl.DataFrame) -> pl.DataFrame:
+    """Each side's best candidate. An inverted pair drops its weaker bound (both on equal priority) and falls back to
+    that side's next candidate: an end inferred from a successor founded earlier must not close an entity before it
+    starts."""
+    candidates = candidates.with_row_index("candidate")
+    dropped = 0
+    while True:
+        start = _best(candidates, "start", latest=False)
+        end = _best(candidates, "end", latest=True)
+        inverted = start.join(end, on="entity_id", suffix="_end").filter(pl.col("year") > pl.col("year_end"))
+        if inverted.is_empty():
+            break
+        weaker = pl.concat(
+            [
+                inverted.filter(pl.col("priority") >= pl.col("priority_end")).select("candidate"),
+                inverted.filter(pl.col("priority_end") >= pl.col("priority")).select(
+                    pl.col("candidate_end").alias("candidate")
+                ),
+            ]
         )
+        dropped += weaker.height
+        candidates = candidates.join(weaker, on="candidate", how="anti")
+    if dropped:
+        logger.info("dropped %d bounds that inverted a time span", dropped)
+    return (
+        entities.join(
+            start.select(
+                "entity_id",
+                pl.col("year").alias("start_year"),
+                pl.col("precision").alias("start_precision"),
+                pl.col("source").alias("start_source"),
+            ),
+            on="entity_id",
+            how="left",
+        )
+        .join(
+            end.select(
+                "entity_id",
+                pl.col("year").alias("end_year"),
+                pl.col("precision").alias("end_precision"),
+                pl.col("source").alias("end_source"),
+            ),
+            on="entity_id",
+            how="left",
+        )
+        .sort("entity_id")
     )
 
 
@@ -216,14 +259,18 @@ def resolve_time_spans(
         logger.info("dropped inferred ends of %d current entities", dropped_entities)
         candidates = candidates.filter(~dropped)
 
-    time_span = (
-        entities.join(_best(candidates, "start", latest=False), on="entity_id", how="left")
-        .join(_best(candidates, "end", latest=True), on="entity_id", how="left")
-        .sort("entity_id")
+    # A curated side replaces whatever is resolved for it, so its candidates must not make the other side look inverted.
+    curated = pl.concat(
+        [
+            overrides.filter(pl.col(f"{side}_year").is_not_null()).select("entity_id", pl.lit(side).alias("side"))
+            for side in ("start", "end")
+        ]
     )
-    time_span = _apply_overrides(time_span, overrides)
+    time_span = _apply_overrides(
+        _bounds(entities, candidates.join(curated, on=["entity_id", "side"], how="anti")), overrides
+    )
     inverted = time_span.filter(pl.col("start_year") > pl.col("end_year")).height
     if inverted:
-        logger.warning("%d entities start after they end", inverted)
+        logger.warning("%d curated time spans start after they end", inverted)
 
     return time_span

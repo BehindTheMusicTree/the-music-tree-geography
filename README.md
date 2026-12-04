@@ -43,6 +43,10 @@ only the neighbour's own priority 1-2 dates; `neighbour_claims` is merged with
 `claims`), `cliopatria` (7, no precision); curated overrides always win. `current_entity_ids` (required keyword) lists entities that still
 exist: for them the inferred ends (priority 5-7) are dropped, so only their own
 `P576`/`P582` or a curated override can end them; start dates are unaffected.
+A span whose best start falls after its best end drops the bound of weaker
+priority (both on equal priority) and takes that side's next candidate, so an end
+inferred from a successor founded earlier never closes an entity before it starts.
+Only curated overrides can still invert a span (logged as a warning).
 
 The recorded staging-anchor regression stays in pipelines because it validates
 its Wikidata Bronze producer schema. Standalone processing tests here use local
