@@ -242,3 +242,19 @@ def test_inverted_spans_drop_the_weaker_bound_and_fall_back_to_the_next_candidat
     assert (rows["Q3"]["start_year"], rows["Q3"]["start_source"]) == (900, "cliopatria")
     assert (rows["Q3"]["end_year"], rows["Q3"]["end_source"]) == (1100, "cliopatria")
     assert (rows["Q4"]["start_year"], rows["Q4"]["end_year"]) == (None, 1850)
+
+
+def test_curated_side_does_not_make_the_other_side_look_inverted():
+    rows = _resolve(
+        [
+            ("Q1", "P571", "+1972-05-20T00:00:00Z", 11),
+            ("Q1", "P1366", "Q9", None),
+            ("Q9", "P571", "+1960-01-01T00:00:00Z", 11),
+        ],
+        ["Q1"],
+        overrides=pl.DataFrame(
+            {"entity_id": ["Q1"], "start_year": [1950], "end_year": [None]}, schema_overrides={"end_year": pl.Int32}
+        ),
+    )
+    assert (rows["Q1"]["start_year"], rows["Q1"]["start_source"]) == (1950, "curation")
+    assert (rows["Q1"]["end_year"], rows["Q1"]["end_source"]) == (1960, "succession")

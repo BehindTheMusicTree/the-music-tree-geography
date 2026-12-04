@@ -259,7 +259,16 @@ def resolve_time_spans(
         logger.info("dropped inferred ends of %d current entities", dropped_entities)
         candidates = candidates.filter(~dropped)
 
-    time_span = _apply_overrides(_bounds(entities, candidates), overrides)
+    # A curated side replaces whatever is resolved for it, so its candidates must not make the other side look inverted.
+    curated = pl.concat(
+        [
+            overrides.filter(pl.col(f"{side}_year").is_not_null()).select("entity_id", pl.lit(side).alias("side"))
+            for side in ("start", "end")
+        ]
+    )
+    time_span = _apply_overrides(
+        _bounds(entities, candidates.join(curated, on=["entity_id", "side"], how="anti")), overrides
+    )
     inverted = time_span.filter(pl.col("start_year") > pl.col("end_year")).height
     if inverted:
         logger.warning("%d curated time spans start after they end", inverted)
