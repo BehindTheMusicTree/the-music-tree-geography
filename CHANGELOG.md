@@ -2,6 +2,13 @@
 
 Release Please generates the release notes below from Conventional Commit PR titles. Changes made before the adoption are archived in [the previous Unreleased section](https://github.com/BehindTheMusicTree/the-music-tree-geography/blob/5f23fec/CHANGELOG.md#unreleased).
 
+## [0.3.1](https://github.com/BehindTheMusicTree/the-music-tree-geography/compare/v0.3.0...v0.3.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* drop the weaker bound of an inverted time span ([#24](https://github.com/BehindTheMusicTree/the-music-tree-geography/issues/24)) ([39a2bd4](https://github.com/BehindTheMusicTree/the-music-tree-geography/commit/39a2bd48f8139f1b82ee786e553dab3d289cd92f))
+
 ## [0.3.0](https://github.com/BehindTheMusicTree/the-music-tree-geography/compare/v0.2.0...v0.3.0) (2026-12-02)
 
 
