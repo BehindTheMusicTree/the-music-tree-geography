@@ -2,6 +2,7 @@
 
 from math import cos, isfinite, radians
 from functools import lru_cache
+from typing import Any
 
 import numpy as np
 import shapely
@@ -99,7 +100,7 @@ def _within_uncertainty(child: BaseGeometry, parent: BaseGeometry, distance_m: f
         scale = np.array([111195 * cos(radians(latitude)), 111195])
         origin = np.array([west, south])
 
-        def transform(coordinates):
+        def transform(coordinates: Any) -> Any:
             return (coordinates - origin) * scale
 
         projected_parent = shapely.transform(nearby, transform)

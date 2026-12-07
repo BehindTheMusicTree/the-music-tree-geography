@@ -59,6 +59,7 @@ def test_temporal_priorities_provenance_unknowns_and_curated_overrides():
             neighbour_claims=pl.DataFrame(schema=CLAIM_SCHEMA),
             instance_qualifiers=pl.DataFrame(schema=QUALIFIER_SCHEMA),
             cliopatria=pl.DataFrame(schema=CLIOPATRIA_SCHEMA),
+            current_entity_ids=frozenset(),
         ).to_dicts()
     }
     assert (rows["Q1"]["start_year"], rows["Q1"]["start_source"], rows["Q1"]["start_precision"]) == (-3500, "P571", 7)
@@ -69,7 +70,9 @@ def test_temporal_priorities_provenance_unknowns_and_curated_overrides():
     assert (rows["lang1"]["start_year"], rows["lang1"]["end_source"]) == (1800, "glottolog")
 
 
-def _resolve(claims, entities, *, neighbour_claims=(), instance_qualifiers=(), cliopatria=(), overrides=None):
+def _resolve(
+    claims, entities, *, neighbour_claims=(), instance_qualifiers=(), cliopatria=(), overrides=None, current=()
+):
     ids = [entity for entity in entities]
     return {
         row["entity_id"]: row
@@ -90,6 +93,7 @@ def _resolve(claims, entities, *, neighbour_claims=(), instance_qualifiers=(), c
             neighbour_claims=pl.DataFrame(neighbour_claims, schema=CLAIM_SCHEMA, orient="row"),
             instance_qualifiers=pl.DataFrame(instance_qualifiers, schema=QUALIFIER_SCHEMA, orient="row"),
             cliopatria=pl.DataFrame(cliopatria, schema=CLIOPATRIA_SCHEMA, orient="row"),
+            current_entity_ids=frozenset(current),
         ).to_dicts()
     }
 
@@ -145,7 +149,7 @@ def test_cliopatria_is_the_last_sourced_fallback_and_curation_still_wins():
             ("Q4", "P576", "+1700-01-01T00:00:00Z", 9),
         ],
         ["Q1", "Q2", "Q3"],
-        cliopatria=[("Q1", 1400, 1600), ("Q2", 1200, None), ("Q3", 1000, 1100)],
+        cliopatria=[("Q1", 1400, 1600), ("Q2", 1200, None), ("Q3", 1000, 1800)],
         overrides=pl.DataFrame(
             {"entity_id": ["Q2"], "start_year": [1250], "end_year": [None]},
             schema={"entity_id": pl.String, "start_year": pl.Int32, "end_year": pl.Int32},
@@ -156,7 +160,7 @@ def test_cliopatria_is_the_last_sourced_fallback_and_curation_still_wins():
     assert (rows["Q2"]["start_year"], rows["Q2"]["start_source"]) == (1250, "curation")
     assert rows["Q2"]["end_year"] is None
     assert (rows["Q3"]["start_year"], rows["Q3"]["start_source"]) == (1700, "succession")
-    assert (rows["Q3"]["end_year"], rows["Q3"]["end_source"]) == (1100, "cliopatria")
+    assert (rows["Q3"]["end_year"], rows["Q3"]["end_source"]) == (1800, "cliopatria")
 
 
 def test_new_sources_rank_below_existing_ones_and_ignore_self_edges_and_null_ranks():
@@ -177,11 +181,80 @@ def test_new_sources_rank_below_existing_ones_and_ignore_self_edges_and_null_ran
             ("Q1", "s1", "normal", "P582", "+1800-01-01T00:00:00Z", 9),
             ("Q4", "s2", None, "P582", "+1700-01-01T00:00:00Z", 9),
         ],
-        cliopatria=[("Q2", 100, 200)],
+        cliopatria=[("Q2", 100, 800)],
     )
     assert (rows["Q1"]["end_year"], rows["Q1"]["end_source"]) == (1900, "P582")
     assert (rows["Q2"]["start_year"], rows["Q2"]["start_source"]) == (500, "period")
-    assert (rows["Q2"]["end_year"], rows["Q2"]["end_source"]) == (200, "cliopatria")
+    assert (rows["Q2"]["end_year"], rows["Q2"]["end_source"]) == (800, "cliopatria")
     assert rows["Q3"]["start_year"] is None
     assert (rows["Q4"]["end_year"], rows["Q4"]["end_source"]) == (1700, "instance_qualifier")
     assert (rows["Q5"]["start_year"], rows["Q5"]["start_source"]) == (1900, "succession")
+
+
+def test_current_entities_drop_inferred_ends_but_keep_own_dates_and_curation():
+    rows = _resolve(
+        [
+            ("Q1", "P571", "+1500-01-01T00:00:00Z", 9),
+            ("Q1", "P1366", "Q9", None),
+            ("Q9", "P580", "+1784-01-01T00:00:00Z", 9),
+            ("Q2", "P576", "+2015-01-01T00:00:00Z", 9),
+            ("Q3", "P571", "+1500-01-01T00:00:00Z", 9),
+            ("Q5", "P1366", "Q9", None),
+        ],
+        ["Q1", "Q2", "Q3", "Q4", "Q5"],
+        instance_qualifiers=[("Q1", "s1", "normal", "P582", "+1960-01-01T00:00:00Z", 9)],
+        cliopatria=[("Q1", 1400, 1931), ("Q2", 1000, 1100), ("Q3", 1400, 1700), ("Q4", 1200, 1300)],
+        overrides=pl.DataFrame(
+            {"entity_id": ["Q3"], "start_year": [None], "end_year": [1800]},
+            schema={"entity_id": pl.String, "start_year": pl.Int32, "end_year": pl.Int32},
+        ),
+        current=["Q1", "Q2", "Q3", "Q5"],
+    )
+    assert (rows["Q1"]["start_year"], rows["Q1"]["start_source"]) == (1500, "P571")
+    assert rows["Q1"]["end_year"] is None
+    assert (rows["Q2"]["end_year"], rows["Q2"]["end_source"]) == (2015, "P576")
+    assert (rows["Q3"]["end_year"], rows["Q3"]["end_source"]) == (1800, "curation")
+    assert (rows["Q4"]["end_year"], rows["Q4"]["end_source"]) == (1300, "cliopatria")
+    assert rows["Q5"]["end_year"] is None
+
+
+def test_inverted_spans_drop_the_weaker_bound_and_fall_back_to_the_next_candidate():
+    rows = _resolve(
+        [
+            # United Republic of Cameroon (pipelines#646): its successor Cameroon was founded in 1960
+            ("Q1", "P571", "+1972-05-20T00:00:00Z", 11),
+            ("Q1", "P1366", "Q9", None),
+            ("Q9", "P571", "+1960-01-01T00:00:00Z", 11),
+            ("Q2", "P571", "+1900-01-01T00:00:00Z", 9),
+            ("Q2", "P1366", "Q9", None),
+            ("Q3", "P571", "+1000-01-01T00:00:00Z", 9),
+            ("Q3", "P576", "+970-01-01T00:00:00Z", 9),
+            ("Q4", "P1365", "Q8", None),
+            ("Q8", "P576", "+1900-01-01T00:00:00Z", 9),
+            ("Q4", "P576", "+1850-01-01T00:00:00Z", 9),
+        ],
+        ["Q1", "Q2", "Q3", "Q4"],
+        cliopatria=[("Q1", 1972, 1984), ("Q3", 900, 1100)],
+    )
+    assert (rows["Q1"]["start_year"], rows["Q1"]["start_source"]) == (1972, "P571")
+    assert (rows["Q1"]["end_year"], rows["Q1"]["end_source"]) == (1984, "cliopatria")
+    assert (rows["Q2"]["start_year"], rows["Q2"]["end_year"]) == (1900, 1960)
+    assert (rows["Q3"]["start_year"], rows["Q3"]["start_source"]) == (900, "cliopatria")
+    assert (rows["Q3"]["end_year"], rows["Q3"]["end_source"]) == (1100, "cliopatria")
+    assert (rows["Q4"]["start_year"], rows["Q4"]["end_year"]) == (None, 1850)
+
+
+def test_curated_side_does_not_make_the_other_side_look_inverted():
+    rows = _resolve(
+        [
+            ("Q1", "P571", "+1972-05-20T00:00:00Z", 11),
+            ("Q1", "P1366", "Q9", None),
+            ("Q9", "P571", "+1960-01-01T00:00:00Z", 11),
+        ],
+        ["Q1"],
+        overrides=pl.DataFrame(
+            {"entity_id": ["Q1"], "start_year": [1950], "end_year": [None]}, schema_overrides={"end_year": pl.Int32}
+        ),
+    )
+    assert (rows["Q1"]["start_year"], rows["Q1"]["start_source"]) == (1950, "curation")
+    assert (rows["Q1"]["end_year"], rows["Q1"]["end_source"]) == (1960, "succession")

@@ -40,7 +40,13 @@ the lowest priority wins: `P571`/`P576` (1), `P580`/`P582` (2), `period` (3),
 `glottolog` (4), `instance_qualifier` (5, end only), `succession` (6: start from
 the end of a `P1365` predecessor, end from the start of a `P1366` successor, using
 only the neighbour's own priority 1-2 dates; `neighbour_claims` is merged with
-`claims`), `cliopatria` (7, no precision); curated overrides always win.
+`claims`), `cliopatria` (7, no precision); curated overrides always win. `current_entity_ids` (required keyword) lists entities that still
+exist: for them the inferred ends (priority 5-7) are dropped, so only their own
+`P576`/`P582` or a curated override can end them; start dates are unaffected.
+A span whose best start falls after its best end drops the bound of weaker
+priority (both on equal priority) and takes that side's next candidate, so an end
+inferred from a successor founded earlier never closes an entity before it starts.
+Only curated overrides can still invert a span (logged as a warning).
 
 The recorded staging-anchor regression stays in pipelines because it validates
 its Wikidata Bronze producer schema. Standalone processing tests here use local
@@ -56,7 +62,7 @@ source provenance. See [NOTICE](NOTICE) for the code's extraction provenance.
 `uv run ruff format --check .`. Python 3.12 and 3.14 are supported. CI builds the sdist and wheel, verifies
 base-wheel imports in an environment with no processing dependencies, and runs
 the processing suite against the installed wheel outside the source checkout.
-`Lint`, `Tests success`, and `org-conformance / org-conformance` are the
+`lint / check`, `Tests success`, `org-conformance / org-conformance` and `pr-title / check` are the
 required checks for pull requests targeting `main`, as declared in github-config.
 
 ## Distribution

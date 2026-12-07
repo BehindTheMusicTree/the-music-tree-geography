@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "the-music-tree-geography"
-version = "0.1.0"
+version = "0.3.1"
 description = "Geographic evidence, historical scope and spatial relation resolution"
 requires-python = ">=3.12"
 readme = "README.md"
@@ -18,10 +18,37 @@ Repository = "https://github.com/BehindTheMusicTree/the-music-tree-geography"
 processing = ["polars==1.42.1", "numpy==2.5.2", "shapely==2.2.0"]
 
 [dependency-groups]
-dev = ["ruff==0.15.20", "pytest==9.1.1", "pytest-cov==7.1.0"]
+dev = ["pre-commit==4.5.1", "ruff==0.15.20", "mypy==1.18.2", "pytest==9.1.1", "pytest-cov==7.1.0"]
 
 [tool.ruff]
 line-length = 120
 
+[tool.mypy]
+files = ["src", "scripts", "tests"]
+python_version = "3.12"
+explicit_package_bases = true
+mypy_path = "src"
+warn_unused_configs = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+strict_equality = true
+disallow_untyped_defs = true
+no_implicit_optional = true
+
+[tool.coverage.run]
+source = ["src"]
+
+[tool.coverage.report]
+include_namespace_packages = true
+
 [tool.pytest.ini_options]
+addopts = "-q --cov --cov-branch --cov-report=xml:coverage.xml"
 testpaths = ["tests"]
+
+[[tool.mypy.overrides]]
+module = ["shapely", "shapely.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["tests.*"]
+disallow_untyped_defs = false
