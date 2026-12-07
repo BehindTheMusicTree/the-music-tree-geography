@@ -27,12 +27,13 @@ def time(year, precision=9):
     }
 
 
-def classify(statements, classes=None, *, current_admin=False, curated=False):
+def classify(statements, classes=None, *, current_admin=False, current_unit=False, curated=False):
     claims = {
         "Q1": {"P31": statements},
         "Q2": {"P279": [statement("Q56061")]},
         "Q56061": {},
         "Q1620908": {"P279": [statement("Q56061")]},
+        "Q19953632": {"P279": [statement("Q56061")]},
         **(classes or {}),
     }
     metadata = pl.DataFrame(
@@ -45,6 +46,7 @@ def classify(statements, classes=None, *, current_admin=False, curated=False):
         as_of_year=2026,
         curated_ids=frozenset({"Q1"}) if curated else frozenset(),
         current_administrative_ids=frozenset({"Q1"}) if current_admin else frozenset(),
+        current_unit_ids=frozenset({"Q1"}) if current_unit else frozenset(),
     )["kind"].item()
 
 
@@ -133,3 +135,29 @@ def test_current_city_country_keeps_country_precedence():
 def test_curated_kind_is_not_rewritten():
     assert classify([statement("Q2")]) == "admin_unit"
     assert classify([statement("Q2")], curated=True) == "historical_region"
+
+
+IRISH_COUNTY = {"Q3": {"P279": [statement("Q1620908")]}}
+
+
+def test_current_unit_attestation_retypes_a_county_filed_under_historical_region():
+    assert classify([statement("Q3")], IRISH_COUNTY, current_unit=True) == "admin_unit"
+    assert classify([statement("Q3")], IRISH_COUNTY) == "historical_region"
+
+
+def test_current_unit_attestation_keeps_an_entity_of_only_former_administrative_classes():
+    classes = {"Q4": {"P279": [statement("Q19953632"), statement("Q1620908")]}}
+    assert classify([statement("Q4")], classes, current_unit=True) == "historical_region"
+
+
+def test_current_unit_attestation_accepts_a_mix_of_former_and_current_classes():
+    classes = {"Q4": {"P279": [statement("Q19953632"), statement("Q1620908")]}}
+    assert classify([statement("Q4"), statement("Q2")], classes, current_unit=True) == "admin_unit"
+
+
+def test_current_unit_attestation_needs_an_administrative_class():
+    assert classify([statement("Q5")], {"Q5": {}}, current_unit=True) == "historical_region"
+
+
+def test_current_unit_attestation_does_not_override_a_curated_kind():
+    assert classify([statement("Q3")], IRISH_COUNTY, current_unit=True, curated=True) == "historical_region"

@@ -8,6 +8,7 @@ import polars as pl
 ADMINISTRATIVE_ENTITY = "Q56061"
 COUNTRY = "Q6256"
 CITY = "Q515"
+FORMER_ADMINISTRATIVE_ENTITY = "Q19953632"
 HISTORICAL_CLASSES = {"Q1620908", "Q3024240"}
 HISTORICAL_KINDS = {"historical_region", "historical_country"}
 
@@ -56,6 +57,7 @@ def current_administrative_kinds(
     *,
     as_of_year: int | None = None,
     current_administrative_ids: frozenset[str] = frozenset(),
+    current_unit_ids: frozenset[str] = frozenset(),
     curated_ids: frozenset[str] = frozenset(),
 ) -> pl.DataFrame:
     year = date.today().year if as_of_year is None else as_of_year
@@ -106,6 +108,15 @@ def current_administrative_kinds(
                 if any(COUNTRY in classes and not classes & HISTORICAL_CLASSES for classes in current_classes)
                 else "city"
             )
+            continue
+        # an external current geometry (Natural Earth admin-1) attests the unit is current, where Wikidata files some
+        # current administrative classes under historical region (county of Ireland)
+        if (
+            entity in current_unit_ids
+            and any(ADMINISTRATIVE_ENTITY in classes for classes in current_classes)
+            and not all(FORMER_ADMINISTRATIVE_ENTITY in classes for classes in current_classes)
+        ):
+            replacements[entity] = "admin_unit"
             continue
         if any(classes & HISTORICAL_CLASSES for classes in current_classes):
             continue
