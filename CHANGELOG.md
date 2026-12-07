@@ -2,6 +2,13 @@
 
 Release Please generates the release notes below from Conventional Commit PR titles. Changes made before the adoption are archived in [the previous Unreleased section](https://github.com/BehindTheMusicTree/the-music-tree-geography/blob/5f23fec/CHANGELOG.md#unreleased).
 
+## [0.4.0](https://github.com/BehindTheMusicTree/the-music-tree-geography/compare/v0.3.1...v0.4.0) (2026-12-07)
+
+
+### Features
+
+* accept an external current-unit attestation in current_administrative_kinds ([#26](https://github.com/BehindTheMusicTree/the-music-tree-geography/issues/26)) ([38c565c](https://github.com/BehindTheMusicTree/the-music-tree-geography/commit/38c565cf790403079e8c75ce1d3b98566ca99beb))
+
 ## [0.3.1](https://github.com/BehindTheMusicTree/the-music-tree-geography/compare/v0.3.0...v0.3.1) (2026-12-04)
 
 
