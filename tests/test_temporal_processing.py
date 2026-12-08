@@ -370,6 +370,28 @@ def test_open_start_override_drops_every_sourced_start_and_keeps_the_end():
     assert (rows["Q2"]["start_year"], rows["Q2"]["start_source"]) == (1620, "P571")
 
 
+def test_open_start_override_keeps_the_end_when_the_sourced_start_falls_after_it():
+    rows = _resolve(
+        [
+            ("Q1", "P571", "+1800-01-01T00:00:00Z", 9),
+            ("Q1", "P582", "+1790-01-01T00:00:00Z", 9),
+        ],
+        ["Q1"],
+        overrides=pl.DataFrame(
+            {
+                "entity_id": ["Q1"],
+                "start_year": [None],
+                "end_year": [None],
+                "is_open_ended": [False],
+                "is_open_start": [True],
+            },
+            schema=OVERRIDE_SCHEMA,
+        ),
+    )
+    assert (rows["Q1"]["start_year"], rows["Q1"]["start_source"]) == (None, None)
+    assert (rows["Q1"]["end_year"], rows["Q1"]["end_source"]) == (1790, "P582")
+
+
 def test_open_start_override_with_a_start_year_raises():
     with pytest.raises(ValueError, match=r"both open-start and dated: \['Q1'\]"):
         _resolve(
