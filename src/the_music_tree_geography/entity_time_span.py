@@ -107,6 +107,7 @@ def _apply_overrides(time_span: pl.DataFrame, overrides: pl.DataFrame) -> pl.Dat
         pl.col("start_year").cast(pl.Int32).alias("override_start"),
         pl.col("end_year").cast(pl.Int32).alias("override_end"),
         pl.col("is_open_ended").alias("override_open_ended"),
+        pl.col("is_open_start").alias("override_open_start"),
     )
     unknown = rules.join(time_span.select("entity_id"), on="entity_id", how="anti")
     if unknown.height:
@@ -135,8 +136,12 @@ def _apply_overrides(time_span: pl.DataFrame, overrides: pl.DataFrame) -> pl.Dat
             )
         )
         .with_columns(
-            pl.when(pl.col("override_open_ended")).then(pl.lit(None, dtype)).otherwise(pl.col(column)).alias(column)
-            for column, dtype in (("end_year", pl.Int32), ("end_precision", pl.Int8), ("end_source", pl.String))
+            pl.when(pl.col(f"override_open_{flag}"))
+            .then(pl.lit(None, dtype))
+            .otherwise(pl.col(f"{side}_{column}"))
+            .alias(f"{side}_{column}")
+            for side, flag in (("start", "start"), ("end", "ended"))
+            for column, dtype in (("year", pl.Int32), ("precision", pl.Int8), ("source", pl.String))
         )
         .select(time_span.columns)
     )
@@ -270,12 +275,17 @@ def resolve_time_spans(
     contradictory = overrides.filter(pl.col("is_open_ended") & pl.col("end_year").is_not_null())
     if contradictory.height:
         raise ValueError(f"time span overrides both open-ended and dated: {contradictory['entity_id'].to_list()}")
+    contradictory_start = overrides.filter(pl.col("is_open_start") & pl.col("start_year").is_not_null())
+    if contradictory_start.height:
+        raise ValueError(f"time span overrides both open-start and dated: {contradictory_start['entity_id'].to_list()}")
 
     # A curated side replaces whatever is resolved for it, so its candidates must not make the other side look inverted.
     curated = pl.concat(
         [
             overrides.filter(
-                pl.col(f"{side}_year").is_not_null() | (pl.col("is_open_ended") & pl.lit(side == "end"))
+                pl.col(f"{side}_year").is_not_null()
+                | (pl.col("is_open_ended") & pl.lit(side == "end"))
+                | (pl.col("is_open_start") & pl.lit(side == "start"))
             ).select("entity_id", pl.lit(side).alias("side"))
             for side in ("start", "end")
         ]

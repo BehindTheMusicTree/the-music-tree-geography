@@ -41,8 +41,10 @@ the lowest priority wins: `P571`/`P576` (1), `P580`/`P582` (2), `period` (3),
 the end of a `P1365` predecessor, end from the start of a `P1366` successor, using
 only the neighbour's own priority 1-2 dates; `neighbour_claims` is merged with
 `claims`), `cliopatria` (7, no precision); curated overrides always win. An override frame carries `entity_id`, `start_year`,
-`end_year` and a boolean `is_open_ended`: `true` leaves the entity without an end (`end_year`, `end_precision` and
-`end_source` null whatever the sources say) and raises together with an `end_year`. `current_entity_ids` (required keyword) lists entities that still
+`end_year` and the booleans `is_open_start` and `is_open_ended`. `is_open_start: true` leaves the entity without a
+start (`start_year`, `start_precision` and `start_source` null whatever the sources say) and raises together with a
+`start_year`. `is_open_ended: true` leaves the entity without an end (`end_year`, `end_precision` and `end_source` null
+whatever the sources say) and raises together with an `end_year`. `current_entity_ids` (required keyword) lists entities that still
 exist: for them the inferred ends (priority 5-7) are dropped, so only their own
 `P576`/`P582` or a curated override can end them; start dates are unaffected.
 A span whose best start falls after its best end drops the bound of weaker
