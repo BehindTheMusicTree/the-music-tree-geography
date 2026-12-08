@@ -2,6 +2,13 @@
 
 Release Please generates the release notes below from Conventional Commit PR titles. Changes made before the adoption are archived in [the previous Unreleased section](https://github.com/BehindTheMusicTree/the-music-tree-geography/blob/5f23fec/CHANGELOG.md#unreleased).
 
+## [0.5.0](https://github.com/BehindTheMusicTree/the-music-tree-geography/compare/v0.4.0...v0.5.0) (2026-12-08)
+
+
+### Features
+
+* honour open-ended time span overrides ([#28](https://github.com/BehindTheMusicTree/the-music-tree-geography/issues/28)) ([5841cf2](https://github.com/BehindTheMusicTree/the-music-tree-geography/commit/5841cf2a90b20748e43f8366f3100b4a322dd964))
+
 ## [0.4.0](https://github.com/BehindTheMusicTree/the-music-tree-geography/compare/v0.3.1...v0.4.0) (2026-12-07)
 
 
