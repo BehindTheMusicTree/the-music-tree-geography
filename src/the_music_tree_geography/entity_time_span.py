@@ -106,6 +106,7 @@ def _apply_overrides(time_span: pl.DataFrame, overrides: pl.DataFrame) -> pl.Dat
         "entity_id",
         pl.col("start_year").cast(pl.Int32).alias("override_start"),
         pl.col("end_year").cast(pl.Int32).alias("override_end"),
+        pl.col("is_open_ended").alias("override_open_ended"),
     )
     unknown = rules.join(time_span.select("entity_id"), on="entity_id", how="anti")
     if unknown.height:
@@ -115,23 +116,30 @@ def _apply_overrides(time_span: pl.DataFrame, overrides: pl.DataFrame) -> pl.Dat
             unknown["entity_id"].head(5).to_list(),
         )
     joined = time_span.join(rules, on="entity_id", how="left")
-    return joined.with_columns(
-        *(
-            expr
-            for side in ("start", "end")
-            for expr in (
-                pl.when(pl.col(f"override_{side}").is_not_null())
-                .then(pl.lit(None, pl.Int8))
-                .otherwise(pl.col(f"{side}_precision"))
-                .alias(f"{side}_precision"),
-                pl.when(pl.col(f"override_{side}").is_not_null())
-                .then(pl.lit("curation"))
-                .otherwise(pl.col(f"{side}_source"))
-                .alias(f"{side}_source"),
-                pl.coalesce(f"override_{side}", f"{side}_year").alias(f"{side}_year"),
+    return (
+        joined.with_columns(
+            *(
+                expr
+                for side in ("start", "end")
+                for expr in (
+                    pl.when(pl.col(f"override_{side}").is_not_null())
+                    .then(pl.lit(None, pl.Int8))
+                    .otherwise(pl.col(f"{side}_precision"))
+                    .alias(f"{side}_precision"),
+                    pl.when(pl.col(f"override_{side}").is_not_null())
+                    .then(pl.lit("curation"))
+                    .otherwise(pl.col(f"{side}_source"))
+                    .alias(f"{side}_source"),
+                    pl.coalesce(f"override_{side}", f"{side}_year").alias(f"{side}_year"),
+                )
             )
         )
-    ).select(time_span.columns)
+        .with_columns(
+            pl.when(pl.col("override_open_ended")).then(pl.lit(None, dtype)).otherwise(pl.col(column)).alias(column)
+            for column, dtype in (("end_year", pl.Int32), ("end_precision", pl.Int8), ("end_source", pl.String))
+        )
+        .select(time_span.columns)
+    )
 
 
 def _instance_qualifier_candidates(instance_qualifiers: pl.DataFrame, crosswalk: pl.DataFrame) -> pl.DataFrame:
@@ -259,10 +267,16 @@ def resolve_time_spans(
         logger.info("dropped inferred ends of %d current entities", dropped_entities)
         candidates = candidates.filter(~dropped)
 
+    contradictory = overrides.filter(pl.col("is_open_ended") & pl.col("end_year").is_not_null())
+    if contradictory.height:
+        raise ValueError(f"time span overrides both open-ended and dated: {contradictory['entity_id'].to_list()}")
+
     # A curated side replaces whatever is resolved for it, so its candidates must not make the other side look inverted.
     curated = pl.concat(
         [
-            overrides.filter(pl.col(f"{side}_year").is_not_null()).select("entity_id", pl.lit(side).alias("side"))
+            overrides.filter(
+                pl.col(f"{side}_year").is_not_null() | (pl.col("is_open_ended") & pl.lit(side == "end"))
+            ).select("entity_id", pl.lit(side).alias("side"))
             for side in ("start", "end")
         ]
     )

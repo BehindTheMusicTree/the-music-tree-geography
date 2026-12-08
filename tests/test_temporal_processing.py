@@ -1,9 +1,16 @@
+import pytest
 import polars as pl
 
 from the_music_tree_geography.entity_succession import resolve_succession
 from the_music_tree_geography.entity_time_span import resolve_time_spans
 
 CLAIM_SCHEMA = {"item_id": pl.String, "property": pl.String, "value": pl.String, "time_precision": pl.Int8}
+OVERRIDE_SCHEMA = {
+    "entity_id": pl.String,
+    "start_year": pl.Int32,
+    "end_year": pl.Int32,
+    "is_open_ended": pl.Boolean,
+}
 QUALIFIER_SCHEMA = {
     "item_id": pl.String,
     "statement_id": pl.String,
@@ -47,7 +54,7 @@ def test_temporal_priorities_provenance_unknowns_and_curated_overrides():
     languoids = pl.DataFrame(
         {"glottocode": ["lang1"], "first_year_of_documentation": [1800], "last_year_of_documentation": [1900]}
     )
-    overrides = pl.DataFrame({"entity_id": ["Q1"], "start_year": [None], "end_year": [-1700]})
+    overrides = pl.DataFrame({"entity_id": ["Q1"], "start_year": [None], "end_year": [-1700], "is_open_ended": [False]})
     rows = {
         row["entity_id"]: row
         for row in resolve_time_spans(
@@ -87,9 +94,7 @@ def _resolve(
             pl.DataFrame(claims, schema=CLAIM_SCHEMA, orient="row"),
             pl.DataFrame({"entity_id": ids}),
             pl.DataFrame({"entity_id": ids, "wikidata_id": ids}),
-            overrides
-            if overrides is not None
-            else pl.DataFrame(schema={"entity_id": pl.String, "start_year": pl.Int32, "end_year": pl.Int32}),
+            overrides if overrides is not None else pl.DataFrame(schema=OVERRIDE_SCHEMA),
             neighbour_claims=pl.DataFrame(neighbour_claims, schema=CLAIM_SCHEMA, orient="row"),
             instance_qualifiers=pl.DataFrame(instance_qualifiers, schema=QUALIFIER_SCHEMA, orient="row"),
             cliopatria=pl.DataFrame(cliopatria, schema=CLIOPATRIA_SCHEMA, orient="row"),
@@ -151,8 +156,8 @@ def test_cliopatria_is_the_last_sourced_fallback_and_curation_still_wins():
         ["Q1", "Q2", "Q3"],
         cliopatria=[("Q1", 1400, 1600), ("Q2", 1200, None), ("Q3", 1000, 1800)],
         overrides=pl.DataFrame(
-            {"entity_id": ["Q2"], "start_year": [1250], "end_year": [None]},
-            schema={"entity_id": pl.String, "start_year": pl.Int32, "end_year": pl.Int32},
+            {"entity_id": ["Q2"], "start_year": [1250], "end_year": [None], "is_open_ended": [False]},
+            schema=OVERRIDE_SCHEMA,
         ),
     )
     assert (rows["Q1"]["start_year"], rows["Q1"]["start_source"]) == (1500, "P571")
@@ -205,8 +210,8 @@ def test_current_entities_drop_inferred_ends_but_keep_own_dates_and_curation():
         instance_qualifiers=[("Q1", "s1", "normal", "P582", "+1960-01-01T00:00:00Z", 9)],
         cliopatria=[("Q1", 1400, 1931), ("Q2", 1000, 1100), ("Q3", 1400, 1700), ("Q4", 1200, 1300)],
         overrides=pl.DataFrame(
-            {"entity_id": ["Q3"], "start_year": [None], "end_year": [1800]},
-            schema={"entity_id": pl.String, "start_year": pl.Int32, "end_year": pl.Int32},
+            {"entity_id": ["Q3"], "start_year": [None], "end_year": [1800], "is_open_ended": [False]},
+            schema=OVERRIDE_SCHEMA,
         ),
         current=["Q1", "Q2", "Q3", "Q5"],
     )
@@ -253,8 +258,41 @@ def test_curated_side_does_not_make_the_other_side_look_inverted():
         ],
         ["Q1"],
         overrides=pl.DataFrame(
-            {"entity_id": ["Q1"], "start_year": [1950], "end_year": [None]}, schema_overrides={"end_year": pl.Int32}
+            {"entity_id": ["Q1"], "start_year": [1950], "end_year": [None], "is_open_ended": [False]},
+            schema=OVERRIDE_SCHEMA,
         ),
     )
     assert (rows["Q1"]["start_year"], rows["Q1"]["start_source"]) == (1950, "curation")
     assert (rows["Q1"]["end_year"], rows["Q1"]["end_source"]) == (1960, "succession")
+
+
+def test_open_ended_override_drops_every_sourced_end_and_keeps_the_start():
+    rows = _resolve(
+        [
+            ("Q1", "P571", "+1000-01-01T00:00:00Z", 9),
+            ("Q1", "P582", "+1521-01-01T00:00:00Z", 9),
+            ("Q1", "P1366", "Q9", None),
+            ("Q9", "P571", "+1600-01-01T00:00:00Z", 9),
+            ("Q2", "P582", "+1521-01-01T00:00:00Z", 9),
+        ],
+        ["Q1", "Q2"],
+        overrides=pl.DataFrame(
+            {"entity_id": ["Q1"], "start_year": [None], "end_year": [None], "is_open_ended": [True]},
+            schema=OVERRIDE_SCHEMA,
+        ),
+    )
+    assert (rows["Q1"]["start_year"], rows["Q1"]["start_source"]) == (1000, "P571")
+    assert (rows["Q1"]["end_year"], rows["Q1"]["end_precision"], rows["Q1"]["end_source"]) == (None, None, None)
+    assert (rows["Q2"]["end_year"], rows["Q2"]["end_source"]) == (1521, "P582")
+
+
+def test_open_ended_override_with_an_end_year_raises():
+    with pytest.raises(ValueError, match=r"both open-ended and dated: \['Q1'\]"):
+        _resolve(
+            [],
+            ["Q1"],
+            overrides=pl.DataFrame(
+                {"entity_id": ["Q1"], "start_year": [None], "end_year": [1521], "is_open_ended": [True]},
+                schema=OVERRIDE_SCHEMA,
+            ),
+        )
