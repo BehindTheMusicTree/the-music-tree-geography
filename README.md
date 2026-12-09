@@ -40,13 +40,15 @@ the lowest priority wins: `P571`/`P576` (1), `P580`/`P582` (2), `period` (3),
 `glottolog` (4), `instance_qualifier` (5, end only), `succession` (6: start from
 the end of a `P1365` predecessor, end from the start of a `P1366` successor, using
 only the neighbour's own priority 1-2 dates; `neighbour_claims` is merged with
-`claims`), `cliopatria` (7, no precision); curated overrides always win. An override frame carries `entity_id`, `start_year`,
+`claims`), `cliopatria` (7, no precision, polities only); curated overrides always win. An override frame carries `entity_id`, `start_year`,
 `end_year` and the booleans `is_open_start` and `is_open_ended`. `is_open_start: true` leaves the entity without a
 start (`start_year`, `start_precision` and `start_source` null whatever the sources say) and raises together with a
 `start_year`. `is_open_ended: true` leaves the entity without an end (`end_year`, `end_precision` and `end_source` null
 whatever the sources say) and raises together with an `end_year`. `current_entity_ids` (required keyword) lists entities that still
 exist: for them the inferred ends (priority 5-7) are dropped, so only their own
-`P576`/`P582` or a curated override can end them; start dates are unaffected.
+`P576`/`P582` or a curated override can end them; start dates are unaffected. `polity_entity_ids` (required keyword, `frozenset[str]`) lists the
+polity entities: only they take a `cliopatria` date, since a Cliopatria QID often names a
+people, region or city rather than the polity.
 A span whose best start falls after its best end drops the bound of weaker
 priority (both on equal priority) and takes that side's next candidate, so an end
 inferred from a successor founded earlier never closes an entity before it starts.
