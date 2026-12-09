@@ -37,6 +37,7 @@ jobs:
     needs: [route]
     if: needs.route.outputs.applicable == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
@@ -49,6 +50,7 @@ jobs:
     needs: [route]
     if: needs.route.outputs.applicable == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
