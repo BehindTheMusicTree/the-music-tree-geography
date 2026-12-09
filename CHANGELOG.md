@@ -2,6 +2,17 @@
 
 Release Please generates the release notes below from Conventional Commit PR titles. Changes made before the adoption are archived in [the previous Unreleased section](https://github.com/BehindTheMusicTree/the-music-tree-geography/blob/5f23fec/CHANGELOG.md#unreleased).
 
+## [0.7.0](https://github.com/BehindTheMusicTree/the-music-tree-geography/compare/v0.6.0...v0.7.0) (2026-12-09)
+
+
+### ⚠ BREAKING CHANGES
+
+* date only polity entities from cliopatria ([#35](https://github.com/BehindTheMusicTree/the-music-tree-geography/issues/35))
+
+### Features
+
+* date only polity entities from cliopatria ([#35](https://github.com/BehindTheMusicTree/the-music-tree-geography/issues/35)) ([6a5d0de](https://github.com/BehindTheMusicTree/the-music-tree-geography/commit/6a5d0decb0090dd9b51c52bcd06c4348c59dde5d))
+
 ## [0.6.0](https://github.com/BehindTheMusicTree/the-music-tree-geography/compare/v0.5.0...v0.6.0) (2026-12-08)
 
 
