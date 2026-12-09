@@ -191,8 +191,10 @@ def _succession_candidates(
     )
 
 
-def _cliopatria_candidates(cliopatria: pl.DataFrame, crosswalk: pl.DataFrame) -> pl.DataFrame:
-    joined = cliopatria.join(crosswalk, on="wikidata_id")
+def _cliopatria_candidates(
+    cliopatria: pl.DataFrame, crosswalk: pl.DataFrame, polity_entity_ids: frozenset[str]
+) -> pl.DataFrame:
+    joined = cliopatria.join(crosswalk, on="wikidata_id").filter(pl.col("entity_id").is_in(list(polity_entity_ids)))
     return pl.concat(
         [
             joined.select(
@@ -219,6 +221,7 @@ def resolve_time_spans(
     instance_qualifiers: pl.DataFrame,
     cliopatria: pl.DataFrame,
     current_entity_ids: frozenset[str],
+    polity_entity_ids: frozenset[str],
 ) -> pl.DataFrame:
     dated = dated_claims(claims)
     own = dated.join(crosswalk, left_on="item_id", right_on="wikidata_id").select(
@@ -258,7 +261,7 @@ def resolve_time_spans(
             documentation,
             _instance_qualifier_candidates(instance_qualifiers, crosswalk),
             _succession_candidates(claims, neighbour_claims, crosswalk),
-            _cliopatria_candidates(cliopatria, crosswalk),
+            _cliopatria_candidates(cliopatria, crosswalk, polity_entity_ids),
         ]
     )
 

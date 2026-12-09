@@ -76,6 +76,7 @@ def test_temporal_priorities_provenance_unknowns_and_curated_overrides():
             instance_qualifiers=pl.DataFrame(schema=QUALIFIER_SCHEMA),
             cliopatria=pl.DataFrame(schema=CLIOPATRIA_SCHEMA),
             current_entity_ids=frozenset(),
+            polity_entity_ids=frozenset(),
         ).to_dicts()
     }
     assert (rows["Q1"]["start_year"], rows["Q1"]["start_source"], rows["Q1"]["start_precision"]) == (-3500, "P571", 7)
@@ -87,7 +88,16 @@ def test_temporal_priorities_provenance_unknowns_and_curated_overrides():
 
 
 def _resolve(
-    claims, entities, *, neighbour_claims=(), instance_qualifiers=(), cliopatria=(), overrides=None, current=()
+    claims,
+    entities,
+    *,
+    neighbour_claims=(),
+    instance_qualifiers=(),
+    cliopatria=(),
+    overrides=None,
+    current=(),
+    polity=None,
+    crosswalk=None,
 ):
     ids = [entity for entity in entities]
     return {
@@ -102,12 +112,17 @@ def _resolve(
             ),
             pl.DataFrame(claims, schema=CLAIM_SCHEMA, orient="row"),
             pl.DataFrame({"entity_id": ids}),
-            pl.DataFrame({"entity_id": ids, "wikidata_id": ids}),
+            pl.DataFrame(
+                crosswalk if crosswalk is not None else [(entity, entity) for entity in ids],
+                schema=["entity_id", "wikidata_id"],
+                orient="row",
+            ),
             overrides if overrides is not None else pl.DataFrame(schema=OVERRIDE_SCHEMA),
             neighbour_claims=pl.DataFrame(neighbour_claims, schema=CLAIM_SCHEMA, orient="row"),
             instance_qualifiers=pl.DataFrame(instance_qualifiers, schema=QUALIFIER_SCHEMA, orient="row"),
             cliopatria=pl.DataFrame(cliopatria, schema=CLIOPATRIA_SCHEMA, orient="row"),
             current_entity_ids=frozenset(current),
+            polity_entity_ids=frozenset(ids if polity is None else polity),
         ).to_dicts()
     }
 
@@ -181,6 +196,31 @@ def test_cliopatria_is_the_last_sourced_fallback_and_curation_still_wins():
     assert rows["Q2"]["end_year"] is None
     assert (rows["Q3"]["start_year"], rows["Q3"]["start_source"]) == (1700, "succession")
     assert (rows["Q3"]["end_year"], rows["Q3"]["end_source"]) == (1800, "cliopatria")
+
+
+def test_cliopatria_dates_only_polity_entities():
+    rows = _resolve(
+        [],
+        ["Q1", "Q2"],
+        cliopatria=[("Q1", 1830, 1833), ("Q2", 1400, 1600)],
+        polity=["Q2"],
+    )
+    assert (rows["Q1"]["start_year"], rows["Q1"]["start_source"]) == (None, None)
+    assert (rows["Q1"]["end_year"], rows["Q1"]["end_source"]) == (None, None)
+    assert (rows["Q2"]["start_year"], rows["Q2"]["start_source"]) == (1400, "cliopatria")
+    assert (rows["Q2"]["end_year"], rows["Q2"]["end_source"]) == (1600, "cliopatria")
+
+
+def test_cliopatria_dates_only_the_polity_that_shares_a_wikidata_id():
+    rows = _resolve(
+        [],
+        ["Q1", "Q2"],
+        cliopatria=[("Q1", 1400, 1600)],
+        polity=["Q2"],
+        crosswalk=[("Q1", "Q1"), ("Q2", "Q1")],
+    )
+    assert (rows["Q1"]["start_year"], rows["Q1"]["end_year"]) == (None, None)
+    assert (rows["Q2"]["start_year"], rows["Q2"]["end_year"]) == (1400, 1600)
 
 
 def test_new_sources_rank_below_existing_ones_and_ignore_self_edges_and_null_ranks():
