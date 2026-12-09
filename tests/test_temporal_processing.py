@@ -319,6 +319,30 @@ def test_open_ended_override_drops_every_sourced_end_and_keeps_the_start():
     assert (rows["Q2"]["end_year"], rows["Q2"]["end_source"]) == (1521, "P582")
 
 
+def test_open_ended_override_keeps_the_start_when_the_sourced_end_falls_before_it():
+    # The start (P580, priority 2) is weaker than the end (P576, priority 1): dropping the curated end side must not
+    # let the inverted pair discard the start.
+    rows = _resolve(
+        [
+            ("Q1", "P580", "+1800-01-01T00:00:00Z", 9),
+            ("Q1", "P576", "+1790-01-01T00:00:00Z", 9),
+        ],
+        ["Q1"],
+        overrides=pl.DataFrame(
+            {
+                "entity_id": ["Q1"],
+                "start_year": [None],
+                "end_year": [None],
+                "is_open_ended": [True],
+                "is_open_start": [False],
+            },
+            schema=OVERRIDE_SCHEMA,
+        ),
+    )
+    assert (rows["Q1"]["start_year"], rows["Q1"]["start_source"]) == (1800, "P580")
+    assert (rows["Q1"]["end_year"], rows["Q1"]["end_source"]) == (None, None)
+
+
 def test_open_ended_override_with_an_end_year_raises():
     with pytest.raises(ValueError, match=r"both open-ended and dated: \['Q1'\]"):
         _resolve(
