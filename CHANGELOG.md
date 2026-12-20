@@ -2,6 +2,13 @@
 
 Release Please generates the release notes below from Conventional Commit PR titles. Changes made before the adoption are archived in [the previous Unreleased section](https://github.com/BehindTheMusicTree/the-music-tree-geography/blob/5f23fec/CHANGELOG.md#unreleased).
 
+## [0.8.0](https://github.com/BehindTheMusicTree/the-music-tree-geography/compare/v0.7.0...v0.8.0) (2026-12-20)
+
+
+### Features
+
+* resolve genre place anchors to overviews ([#39](https://github.com/BehindTheMusicTree/the-music-tree-geography/issues/39)) ([b8a6919](https://github.com/BehindTheMusicTree/the-music-tree-geography/commit/b8a6919fbddb45737f98520d28cea89d81c104d7))
+
 ## [0.7.0](https://github.com/BehindTheMusicTree/the-music-tree-geography/compare/v0.6.0...v0.7.0) (2026-12-09)
 
 
