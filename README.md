@@ -71,6 +71,16 @@ the processing suite against the installed wheel outside the source checkout.
 `lint / check`, `Tests success`, `org-conformance / org-conformance` and `pr-title / check` are the
 required checks for pull requests targeting `main`, as declared in github-config.
 
+## Place anchor resolution
+
+`resolve_place_anchors(graph, overviews, anchors)` turns one genre's place anchors into the kept anchors (the deepest; an
+antichain) and the redundant ones, each naming the kept anchors it covers. A kept anchor targets its place's overview
+from `overviews`, or `None` when that overview must be generated. `PlaceGraph` holds the dated place graph: an edge holds
+only in the years both places and its own span exist, so a place may cover another in some years and not in others.
+Unknown IDs raise `UnknownPlaceError`. Building the graph raises `ValueError` for a self-link, an edge naming an unknown
+place, an edge whose span overlaps neither place's lifetimes (one such edge aborts the whole build, not just its
+branch), or a cycle active in some year.
+
 ## Distribution
 
 Releases use an annotated `v<version>` Git tag and a GitHub Release with wheel and
