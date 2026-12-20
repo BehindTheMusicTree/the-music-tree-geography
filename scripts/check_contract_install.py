@@ -4,7 +4,15 @@ from dataclasses import FrozenInstanceError
 from importlib.metadata import distribution
 from importlib.util import find_spec
 
-from the_music_tree_geography import PlaceStatement, RelationDecision, SpatialEvidence
+from the_music_tree_geography import (
+    PlaceEdge,
+    PlaceGraph,
+    PlaceStatement,
+    RelationDecision,
+    SpatialEvidence,
+    TimeSpan,
+    resolve_place_anchors,
+)
 
 package = distribution("the-music-tree-geography")
 assert not any(requirement for requirement in package.requires or [] if "extra ==" not in requirement)
@@ -23,3 +31,8 @@ except FrozenInstanceError:
     pass
 else:
     raise AssertionError("contracts must be immutable")
+
+places = PlaceGraph({"a": TimeSpan(), "b": TimeSpan()}, [PlaceEdge("b", "a")])
+resolution = resolve_place_anchors(places, {"b": "ob"}, ["a", "b"])
+assert [target.place_id for target in resolution.kept] == ["b"]
+assert resolution.redundant[0].kept_place_ids == ("b",)
