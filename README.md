@@ -77,7 +77,9 @@ required checks for pull requests targeting `main`, as declared in github-config
 antichain) and the redundant ones, each naming the kept anchors it covers. A kept anchor targets its place's overview
 from `overviews`, or `None` when that overview must be generated. `PlaceGraph` holds the dated place graph: an edge holds
 only in the years both places and its own span exist, so a place may cover another in some years and not in others.
-Unknown IDs raise `UnknownPlaceError`; a cycle active in one year raises `ValueError` when the graph is built.
+Unknown IDs raise `UnknownPlaceError`. Building the graph raises `ValueError` for a self-link, an edge naming an unknown
+place, an edge whose span overlaps neither place's lifetimes (one such edge aborts the whole build, not just its
+branch), or a cycle active in some year.
 
 ## Distribution
 

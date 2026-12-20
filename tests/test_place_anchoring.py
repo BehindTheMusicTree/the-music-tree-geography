@@ -130,3 +130,18 @@ def test_invalid_graphs_are_rejected(build):
 def test_empty_time_span_is_rejected():
     with pytest.raises(ValueError):
         TimeSpan(1950, 1950)
+
+
+def test_mutual_covers_do_not_drop_a_kept_descendant_of_both():
+    places = PlaceGraph(
+        {"A": TimeSpan(), "B": TimeSpan(), "C": TimeSpan()},
+        [
+            PlaceEdge("A", "B", TimeSpan(1900, 1950)),
+            PlaceEdge("B", "A", TimeSpan(1950)),
+            PlaceEdge("C", "A"),
+        ],
+    )
+    assert resolve_place_anchors(places, {}, ["A", "B", "C"]) == AnchorResolution(
+        kept=(AnchorTarget("C", None),),
+        redundant=(RedundantAnchor("A", ("C",)), RedundantAnchor("B", ("C",))),
+    )
