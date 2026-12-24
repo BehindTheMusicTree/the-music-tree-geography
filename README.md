@@ -9,8 +9,8 @@ statistical regions. Spatial containment is a separate relation from cultural
 affiliation. Callers supply explicit curated affiliations; the processing layer
 does not derive them from polygons or impose a single regional partition.
 
-The base package exposes the immutable `ReferenceGeometry` record without Django, Polars,
-NumPy or Shapely. Install the `processing` extra for
+The base package exposes immutable records and pure place-anchoring and overview-planning
+functions without Django, Polars, NumPy or Shapely. Install the `processing` extra for
 reference land processing, Wikidata statement classification and historical
 time-span/succession transforms.
 

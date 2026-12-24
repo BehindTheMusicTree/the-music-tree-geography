@@ -582,7 +582,6 @@ source = { editable = "." }
 
 [package.optional-dependencies]
 processing = [
-    { name = "numpy" },
     { name = "polars" },
     { name = "shapely" },
 ]
@@ -598,7 +597,6 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "numpy", marker = "extra == 'processing'", specifier = "==2.5.2" },
     { name = "polars", marker = "extra == 'processing'", specifier = "==1.42.1" },
     { name = "shapely", marker = "extra == 'processing'", specifier = "==2.2.0" },
 ]

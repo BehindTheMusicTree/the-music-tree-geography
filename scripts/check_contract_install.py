@@ -8,9 +8,6 @@ from the_music_tree_geography import (
     PlaceEdge,
     PlaceGraph,
     PlaceHierarchy,
-    PlaceStatement,
-    RelationDecision,
-    SpatialEvidence,
     TimeSpan,
     plan_overviews,
     resolve_place_anchors,
@@ -21,14 +18,9 @@ assert not any(requirement for requirement in package.requires or [] if "extra =
 for name in ("polars", "numpy", "shapely", "django", "common", "geohistory", "wikidata"):
     assert find_spec(name) is None, f"unexpected base dependency: {name}"
 
-statement = PlaceStatement("Q1", "Q2", "P131", "Q1$statement", False)
-assert statement.start_year is None and statement.end_year is None
-assert statement.child_id == "Q1"
-evidence = SpatialEvidence(statement.child_id, statement.parent_id, statement.source, statement.statement_id, "unknown")
-decision = RelationDecision("Q1", "Q2", "unknown", (evidence,), False)
-assert decision.evidence[0].statement_id == "Q1$statement"
+edge = PlaceEdge("b", "a")
 try:
-    setattr(statement, "parent_id", "Q3")
+    setattr(edge, "parent_id", "c")
 except FrozenInstanceError:
     pass
 else:
