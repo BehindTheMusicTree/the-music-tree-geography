@@ -65,24 +65,6 @@ def test_physical_qid_and_independent_coordinate_must_identify_same_land():
     assert shapely.equals(result["one"], island)
 
 
-def test_composed_boundaries_keep_completeness_and_circular_dependencies():
-    from the_music_tree_geography.place_relation_geometry import ReferenceGeometry, resolve_geometry
-    from the_music_tree_geography.reference_land import composed_references
-
-    first = ReferenceGeometry(shapely.box(0, 0, 1, 1), True, "admin", "independent")
-    second = ReferenceGeometry(shapely.box(1, 0, 2, 1), True, "admin", "independent")
-    members = {("a", "region"), ("b", "region"), ("region", "outer")}
-    result = composed_references({"a": first, "b": second}, members, complete_entities=set())
-    assert not result["region"].complete
-    assert not result["outer"].complete
-    assert result["outer"].derived_from == frozenset(members)
-    assert resolve_geometry(first, result["region"], ("a", "region"), precision=0.001) == "unknown"
-    result = composed_references({"a": first, "b": second}, members, complete_entities={"region", "outer"})
-    assert result["outer"].complete
-    assert shapely.equals(result["outer"].geometry, shapely.box(0, 0, 2, 1))
-    assert composed_references({}, {("a", "b"), ("b", "a")}, complete_entities=set()) == {}
-
-
 def test_antimeridian_components_cannot_certify_a_complete_island():
     from the_music_tree_geography.reference_land import IslandLandIndex
 

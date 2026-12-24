@@ -9,8 +9,8 @@ statistical regions. Spatial containment is a separate relation from cultural
 affiliation. Callers supply explicit curated affiliations; the processing layer
 does not derive them from polygons or impose a single regional partition.
 
-The base package exposes immutable evidence records without Django, Polars,
-NumPy or Shapely. Install the `processing` extra for spatial resolution,
+The base package exposes the immutable `ReferenceGeometry` record without Django, Polars,
+NumPy or Shapely. Install the `processing` extra for
 reference land processing, Wikidata statement classification and historical
 time-span/succession transforms.
 
@@ -25,7 +25,7 @@ inputs and musical interpretation. Generated datasets stay outside this repo.
 ## Ownership and compatibility
 
 The processing modules preserve the geohistory algorithms, source names, ranks,
-entity IDs, temporal precision and relation decisions from pipelines commit
+entity IDs and temporal precision from pipelines commit
 `d382634`. Pipelines owns Bronze schemas, loading curated overrides, orchestration,
 Parquet paths and musical interpretation. Callers pass frames and overrides into
 `entity_time_span.resolve_time_spans` and `entity_succession.resolve_succession`;
