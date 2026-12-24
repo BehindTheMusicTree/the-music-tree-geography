@@ -540,3 +540,22 @@ def test_curated_year_bounds_the_other_side(claims, override, expected):
 def test_override_starting_after_its_end_raises():
     with pytest.raises(ValueError, match=r"start after they end: \['Q1'\]"):
         _resolve([], ["Q1"], overrides=_override(start=1100, end=1076))
+
+
+def test_curated_year_equal_to_a_resolved_bound_is_kept():
+    rows = _resolve(
+        [("Q1", "P571", "+1076-06-01T00:00:00Z", 9)],
+        ["Q1"],
+        overrides=_override(end=1076),
+    )
+    assert (rows["Q1"]["start_year"], rows["Q1"]["start_source"]) == (1076, "P571")
+
+
+def test_end_falls_back_when_it_precedes_a_curated_start():
+    rows = _resolve(
+        [("Q1", "P576", "+1900-01-01T00:00:00Z", 9)],
+        ["Q1"],
+        cliopatria=[("Q1", 1900, 1970)],
+        overrides=_override(start=1950),
+    )
+    assert (rows["Q1"]["end_year"], rows["Q1"]["end_source"]) == (1970, "cliopatria")
