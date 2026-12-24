@@ -1,7 +1,7 @@
 """Resolution of a genre's place anchors to overviews: which anchors stand, and where each one lands.
 
 Places form a dated graph: an edge holds for the years both its places and its own span exist, so a place can be an
-ancestor of another in some years and not in others. Callers own overview identifiers and any pseudo-root.
+ancestor of another in some years and not in others. Callers own any pseudo-root; `overview_path` gives the identifiers of generated overviews.
 """
 
 from __future__ import annotations
