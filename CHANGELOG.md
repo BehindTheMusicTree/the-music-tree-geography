@@ -2,6 +2,13 @@
 
 Release Please generates the release notes below from Conventional Commit PR titles. Changes made before the adoption are archived in [the previous Unreleased section](https://github.com/BehindTheMusicTree/the-music-tree-geography/blob/5f23fec/CHANGELOG.md#unreleased).
 
+## [0.9.0](https://github.com/BehindTheMusicTree/the-music-tree-geography/compare/v0.8.0...v0.9.0) (2026-12-24)
+
+
+### Features
+
+* plan the overviews missing above a place ([#42](https://github.com/BehindTheMusicTree/the-music-tree-geography/issues/42)) ([5969c62](https://github.com/BehindTheMusicTree/the-music-tree-geography/commit/5969c6240bc261f40462e5e55f4414f8ec35ffab))
+
 ## [0.8.0](https://github.com/BehindTheMusicTree/the-music-tree-geography/compare/v0.7.0...v0.8.0) (2026-12-20)
 
 
