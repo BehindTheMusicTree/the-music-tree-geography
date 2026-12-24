@@ -2,6 +2,17 @@
 
 Release Please generates the release notes below from Conventional Commit PR titles. Changes made before the adoption are archived in [the previous Unreleased section](https://github.com/BehindTheMusicTree/the-music-tree-geography/blob/5f23fec/CHANGELOG.md#unreleased).
 
+## [0.10.0](https://github.com/BehindTheMusicTree/the-music-tree-geography/compare/v0.9.0...v0.10.0) (2026-12-24)
+
+
+### ⚠ BREAKING CHANGES
+
+* remove unused place-relation and composition helpers ([#44](https://github.com/BehindTheMusicTree/the-music-tree-geography/issues/44))
+
+### Features
+
+* remove unused place-relation and composition helpers ([#44](https://github.com/BehindTheMusicTree/the-music-tree-geography/issues/44)) ([100ecaa](https://github.com/BehindTheMusicTree/the-music-tree-geography/commit/100ecaad428a50f942153ff4f54db4bde3477c6a))
+
 ## [0.9.0](https://github.com/BehindTheMusicTree/the-music-tree-geography/compare/v0.8.0...v0.9.0) (2026-12-24)
 
 
