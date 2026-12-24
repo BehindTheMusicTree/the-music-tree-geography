@@ -1,0 +1,6 @@
+{
+  "skip_files": ["AGENTS.md", "CHANGELOG.md"],
+  "skip_prefixes": [],
+  "skip_suffixes": [],
+  "build_inputs": []
+}
