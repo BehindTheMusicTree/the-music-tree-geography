@@ -3,8 +3,6 @@
 from collections import defaultdict
 from collections.abc import Callable
 
-from the_music_tree_geography.place_relation_geometry import ReferenceGeometry
-
 import polars as pl
 import shapely
 
@@ -83,48 +81,4 @@ def reference_island_geometries(
             if row["entity_id"] in result and not shapely.equals(result[row["entity_id"]], selected):
                 raise ValueError(f"conflicting physical island identity for {row['entity_id']}")
             result[row["entity_id"]] = selected
-    return result
-
-
-def composed_references(
-    references: dict[str, ReferenceGeometry],
-    full_members: set[tuple[str, str]],
-    *,
-    complete_entities: set[str],
-) -> dict[str, ReferenceGeometry]:
-    """Build explicit member unions, retaining dependencies to prevent circular proof."""
-    if any(child == parent for child, parent in full_members):
-        raise ValueError("composed boundary cannot contain itself")
-    members: dict[str, set[str]] = defaultdict(set)
-    for child, parent in full_members:
-        members[parent].add(child)
-    result = dict(references)
-    pending = set(members) - set(result)
-    while pending:
-        ready = sorted(parent for parent in pending if members[parent] <= result.keys())
-        if not ready:
-            break
-        for parent in ready:
-            children = [result[child] for child in sorted(members[parent])]
-            if any(child.boundary_kind != "independent" for child in children):
-                pending.remove(parent)
-                continue
-            periods = {(child.start_year, child.end_year) for child in children}
-            if len(periods) != 1:
-                pending.remove(parent)
-                continue
-            start_year, end_year = next(iter(periods))
-            dependencies = frozenset((child, parent) for child in members[parent]).union(
-                *(child.derived_from for child in children)
-            )
-            result[parent] = ReferenceGeometry(
-                shapely.union_all([child.geometry for child in children]),
-                parent in complete_entities and all(child.complete for child in children),
-                "explicit_member_union",
-                "independent",
-                dependencies,
-                start_year,
-                end_year,
-            )
-            pending.remove(parent)
     return result

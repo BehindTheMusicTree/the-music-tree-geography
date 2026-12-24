@@ -1,6 +1,6 @@
 """Geographic contracts independent of music classification and persistence."""
 
-from .contracts import Decision, Extent, PlaceStatement, ReferenceGeometry, RelationDecision, SpatialEvidence
+from .contracts import ReferenceGeometry
 from .overview_path import (
     ID_PREFIX,
     PlaceHierarchy,
@@ -27,17 +27,12 @@ __all__ = [
     "ID_PREFIX",
     "AnchorResolution",
     "AnchorTarget",
-    "Decision",
-    "Extent",
     "PlaceEdge",
     "PlaceGraph",
     "PlaceHierarchy",
-    "PlaceStatement",
     "PlannedOverview",
     "RedundantAnchor",
     "ReferenceGeometry",
-    "RelationDecision",
-    "SpatialEvidence",
     "TimeSpan",
     "UnknownPlaceError",
     "exists_at",
