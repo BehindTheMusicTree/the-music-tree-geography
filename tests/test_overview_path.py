@@ -104,6 +104,18 @@ def test_unknown_places_raise(place, known, unknown):
     assert raised.value.place_ids == unknown
 
 
+@pytest.mark.parametrize(
+    ("overviews", "places", "taken"),
+    [
+        pytest.param({"Q2": "LOCAL:region-q1"}, ["Q1"], "LOCAL:region-q1", id="existing"),
+        pytest.param({}, ["a-b", "a_b"], "LOCAL:region-a-b", id="created"),
+    ],
+)
+def test_taken_overview_id_raises(overviews, places, taken):
+    with pytest.raises(ValueError, match=f"^overview id already taken: {taken} for place "):
+        plan_overviews(PlaceHierarchy({}), overviews, {place: place for place in ["Q2", *places]}, places, ROOT)
+
+
 def test_requested_place_with_an_overview_must_still_be_known():
     with pytest.raises(UnknownPlaceError):
         plan_overviews(PlaceHierarchy({}), {"Q1": "Q900"}, {}, ["Q1"], ROOT)

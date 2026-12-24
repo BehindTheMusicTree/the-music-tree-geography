@@ -87,8 +87,9 @@ branch), or a cycle active in some year.
 the path above them: for each, the place ID, overview ID, name and parent overview IDs, sorted by place ID.
 `PlaceHierarchy` holds the undated DAG of immediate parents and rejects cycles. `overviews` maps places to their
 existing overviews and is always given by the caller, since an existing ID may differ from `overview_id(place)`. A
-requested place, or a place to create, absent from `labels` raises `UnknownPlaceError`. `missing_places`,
-`overview_parents`, `overview_id` and `overview_name` expose the parts.
+requested place, or a place to create, absent from `labels` raises `UnknownPlaceError`, and a created ID already held by
+another overview raises `ValueError`. `missing_places`, `overview_parents`, `overview_id` and `overview_name` expose the
+parts.
 
 The function only creates overviews. It requires that every ancestor of an existing overview has one: it never moves an
 existing overview under a created one. It ignores curated prohibitions, which the caller applies.
