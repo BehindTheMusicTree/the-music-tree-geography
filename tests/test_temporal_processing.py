@@ -491,3 +491,71 @@ def test_open_start_and_open_ended_override_leaves_no_bounds():
     )
     bounds = ("start_year", "start_precision", "start_source", "end_year", "end_precision", "end_source")
     assert [rows["Q1"][column] for column in bounds] == [None] * len(bounds)
+
+
+def _override(start=None, end=None):
+    return pl.DataFrame(
+        {
+            "entity_id": ["Q1"],
+            "start_year": [start],
+            "end_year": [end],
+            "is_open_ended": [False],
+            "is_open_start": [False],
+        },
+        schema=OVERRIDE_SCHEMA,
+    )
+
+
+@pytest.mark.parametrize(
+    ("claims", "override", "expected"),
+    [
+        (
+            [("Q1", "P1365", "Q9", None), ("Q9", "P576", "+1077-01-01T00:00:00Z", 9)],
+            _override(end=1076),
+            (None, None, 1076, "curation"),
+        ),
+        (
+            [
+                ("Q1", "P571", "+1080-01-01T00:00:00Z", 9),
+                ("Q1", "P1365", "Q9", None),
+                ("Q9", "P576", "+1065-01-01T00:00:00Z", 9),
+            ],
+            _override(end=1076),
+            (1065, "succession", 1076, "curation"),
+        ),
+        (
+            [("Q1", "P1366", "Q9", None), ("Q9", "P571", "+1940-01-01T00:00:00Z", 9)],
+            _override(start=1950),
+            (1950, "curation", None, None),
+        ),
+        ([], _override(start=1076, end=1076), (1076, "curation", 1076, "curation")),
+    ],
+)
+def test_curated_year_bounds_the_other_side(claims, override, expected):
+    rows = _resolve(claims, ["Q1"], neighbour_claims=claims, overrides=override)
+    row = rows["Q1"]
+    assert (row["start_year"], row["start_source"], row["end_year"], row["end_source"]) == expected
+
+
+def test_override_starting_after_its_end_raises():
+    with pytest.raises(ValueError, match=r"start after they end: \['Q1'\]"):
+        _resolve([], ["Q1"], overrides=_override(start=1100, end=1076))
+
+
+def test_curated_year_equal_to_a_resolved_bound_is_kept():
+    rows = _resolve(
+        [("Q1", "P571", "+1076-06-01T00:00:00Z", 9)],
+        ["Q1"],
+        overrides=_override(end=1076),
+    )
+    assert (rows["Q1"]["start_year"], rows["Q1"]["start_source"]) == (1076, "P571")
+
+
+def test_end_falls_back_when_it_precedes_a_curated_start():
+    rows = _resolve(
+        [("Q1", "P576", "+1900-01-01T00:00:00Z", 9)],
+        ["Q1"],
+        cliopatria=[("Q1", 1900, 1970)],
+        overrides=_override(start=1950),
+    )
+    assert (rows["Q1"]["end_year"], rows["Q1"]["end_source"]) == (1970, "cliopatria")

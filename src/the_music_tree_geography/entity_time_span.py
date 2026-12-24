@@ -101,6 +101,26 @@ def _bounds(entities: pl.DataFrame, candidates: pl.DataFrame) -> pl.DataFrame:
     )
 
 
+def _within_curated_bounds(entities: pl.DataFrame, candidates: pl.DataFrame, years: pl.DataFrame) -> pl.DataFrame:
+    """Drop the candidates a curated year of the other side rules out: a start after the curated end, or an end before
+    the curated start."""
+    ruled_out = ((pl.col("side") == "start") & (pl.col("year") > pl.col("curated_end")).fill_null(False)) | (
+        (pl.col("side") == "end") & (pl.col("year") < pl.col("curated_start")).fill_null(False)
+    )
+    marked = candidates.join(
+        years.rename({"start_year": "curated_start", "end_year": "curated_end"}), on="entity_id", how="left"
+    ).with_columns(ruled_out.alias("ruled_out"))
+    best = pl.concat([_best(marked, "start", latest=False), _best(marked, "end", latest=True)])
+    affected = best.filter("ruled_out").join(entities, on="entity_id", how="semi")["entity_id"].unique().sort()
+    if affected.len():
+        logger.warning(
+            "%d entities have a resolved bound contradicting a curated year: %s",
+            affected.len(),
+            affected.head(5).to_list(),
+        )
+    return marked.filter(~pl.col("ruled_out")).select(candidates.columns)
+
+
 def _apply_overrides(time_span: pl.DataFrame, overrides: pl.DataFrame) -> pl.DataFrame:
     rules = overrides.select(
         "entity_id",
@@ -282,6 +302,10 @@ def resolve_time_spans(
     if contradictory_start.height:
         raise ValueError(f"time span overrides both open-start and dated: {contradictory_start['entity_id'].to_list()}")
 
+    years = overrides.select("entity_id", pl.col("start_year").cast(pl.Int32), pl.col("end_year").cast(pl.Int32))
+    reversed_years = years.filter(pl.col("start_year") > pl.col("end_year"))
+    if reversed_years.height:
+        raise ValueError(f"time span overrides start after they end: {reversed_years['entity_id'].sort().to_list()}")
     # A curated side replaces whatever is resolved for it, so its candidates must not make the other side look inverted.
     curated = pl.concat(
         [
@@ -293,11 +317,7 @@ def resolve_time_spans(
             for side in ("start", "end")
         ]
     )
-    time_span = _apply_overrides(
-        _bounds(entities, candidates.join(curated, on=["entity_id", "side"], how="anti")), overrides
-    )
-    inverted = time_span.filter(pl.col("start_year") > pl.col("end_year")).height
-    if inverted:
-        logger.warning("%d curated time spans start after they end", inverted)
+    candidates = candidates.join(curated, on=["entity_id", "side"], how="anti")
+    candidates = _within_curated_bounds(entities, candidates, years)
 
-    return time_span
+    return _apply_overrides(_bounds(entities, candidates), overrides)
