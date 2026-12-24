@@ -75,7 +75,7 @@ Pull requests touching only `AGENTS.md` or `CHANGELOG.md` (or both) skip pytest,
 coverage, actionlint and both wheel jobs. The allowlist in `.github/pr-route.json`
 is read from the PR base commit. `README.md` stays on the full path because it
 supplies wheel metadata. Any other path, including either side of a rename,
-or an unavailable diff runs the full suite. Lint, organization conformance and
+a symlink or submodule change, or an unavailable diff runs the full suite. Lint, organization conformance and
 PR title checks still run, and `Tests success` verifies the selected path.
 
 ## Place anchor resolution
