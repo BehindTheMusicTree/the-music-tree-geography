@@ -3,8 +3,8 @@ TheMusicTree geography
 Extracted from BehindTheMusicTree/the-music-tree-pipelines, Apache License 2.0,
 commit d382634 (geohistory Silver processing and its tests).
 
-The original temporal and place-anchoring algorithms and tests are retained. Changes
-separate immutable contracts from optional processing dependencies and pure temporal
+The original temporal, place-classification, place-statement and reference-land
+algorithms and tests are retained. Changes separate immutable contracts from optional processing dependencies and pure temporal
 transforms from pipeline file/curation orchestration. The place-relation helpers were
 later removed as unused. No upstream geographic dataset is
 included in this distribution.
