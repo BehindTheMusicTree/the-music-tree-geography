@@ -110,7 +110,7 @@ def plan_overviews(
 
     `overviews` maps each place to its existing overview, whose ID may differ from `overview_id(place)`. `labels` names
     every known place; a requested place or a place to create missing from it raises `UnknownPlaceError`. A created ID
-    already held by an existing or another created overview raises `ValueError`.
+    already held by the root, an existing overview or another created one raises `ValueError`.
 
     Precondition: every ancestor of an existing overview has an overview. Existing overviews are never moved under a
     created one. Curated prohibitions are ignored: the caller removes prohibited parents.
@@ -122,6 +122,8 @@ def plan_overviews(
         raise UnknownPlaceError(tuple(sorted(unknown)))
     created: dict[str, str] = {}
     taken = set(overviews.values())
+    if root_overview_id is not None:
+        taken.add(root_overview_id)
     for place in sorted(missing):
         created[place] = overview_id(place)
         if created[place] in taken:

@@ -109,11 +109,14 @@ def test_unknown_places_raise(place, known, unknown):
     [
         pytest.param({"Q2": "LOCAL:region-q1"}, ["Q1"], "LOCAL:region-q1", id="existing"),
         pytest.param({}, ["a-b", "a_b"], "LOCAL:region-a-b", id="created"),
+        pytest.param({}, ["world"], "LOCAL:region-world", id="root"),
     ],
 )
 def test_taken_overview_id_raises(overviews, places, taken):
     with pytest.raises(ValueError, match=f"^overview id already taken: {taken} for place "):
-        plan_overviews(PlaceHierarchy({}), overviews, {place: place for place in ["Q2", *places]}, places, ROOT)
+        plan_overviews(
+            PlaceHierarchy({}), overviews, {place: place for place in ["Q2", *places]}, places, "LOCAL:region-world"
+        )
 
 
 def test_requested_place_with_an_overview_must_still_be_known():
