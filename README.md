@@ -71,6 +71,13 @@ the processing suite against the installed wheel outside the source checkout.
 `lint / check`, `Tests success`, `org-conformance / org-conformance` and `pr-title / check` are the
 required checks for pull requests targeting `main`, as declared in github-config.
 
+Pull requests touching only `AGENTS.md` or `CHANGELOG.md` (or both) skip pytest,
+coverage, actionlint and both wheel jobs. The allowlist in `.github/pr-route.json`
+is read from the PR base commit. `README.md` stays on the full path because it
+supplies wheel metadata. Any other path, including either side of a rename,
+or an unavailable diff runs the full suite. Lint, organization conformance and
+PR title checks still run, and `Tests success` verifies the selected path.
+
 ## Place anchor resolution
 
 `resolve_place_anchors(graph, overviews, anchors)` turns one genre's place anchors into the kept anchors (the deepest; an
