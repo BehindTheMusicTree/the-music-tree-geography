@@ -81,6 +81,18 @@ Unknown IDs raise `UnknownPlaceError`. Building the graph raises `ValueError` fo
 place, an edge whose span overlaps neither place's lifetimes (one such edge aborts the whole build, not just its
 branch), or a cycle active in some year.
 
+## Overview path
+
+`plan_overviews(hierarchy, overviews, labels, places, root_overview_id)` returns the overviews to create for places and
+the path above them: for each, the place ID, overview ID, name and parent overview IDs, sorted by place ID.
+`PlaceHierarchy` holds the undated DAG of immediate parents and rejects cycles. `overviews` maps places to their
+existing overviews and is always given by the caller, since an existing ID may differ from `overview_id(place)`. A
+requested place, or a place to create, absent from `labels` raises `UnknownPlaceError`. `missing_places`,
+`overview_parents`, `overview_id` and `overview_name` expose the parts.
+
+The function only creates overviews. It requires that every ancestor of an existing overview has one: it never moves an
+existing overview under a created one. It ignores curated prohibitions, which the caller applies.
+
 ## Distribution
 
 Releases use an annotated `v<version>` Git tag and a GitHub Release with wheel and
