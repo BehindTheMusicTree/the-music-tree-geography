@@ -1,5 +1,12 @@
 # TheMusicTree geography
 
+> **This repository has moved.** Development continues in `packages/geohistory` of
+> [`BehindTheMusicTree/the-music-tree-core`](https://github.com/BehindTheMusicTree/the-music-tree-core/tree/main/packages/geohistory).
+> The package is published on PyPI as
+> [`the-music-tree-geohistory`](https://pypi.org/project/the-music-tree-geohistory/), and its import is now
+> `the_music_tree_geohistory` (was `the_music_tree_geography`). Open issues and pull requests there.
+> Tags up to `v0.10.1` stay installable from this repository.
+
 Geographic evidence and spatial processing extracted from the Apache-2.0
 `BehindTheMusicTree/the-music-tree-pipelines` geohistory pipeline.
 
@@ -103,20 +110,8 @@ existing overview under a created one. It ignores curated prohibitions, which th
 
 ## Distribution
 
-Releases use an annotated `v<version>` Git tag and a GitHub Release with wheel and
-sdist assets. There is no PyPI publication or deployment. Consumers install from
-the public Git repository at the release tag and commit their resolved lockfile.
-No runtime service or database is added.
+No new version is released from this repository. New releases are published from
+`the-music-tree-core` to PyPI as `the-music-tree-geohistory`, starting at 0.11.0.
 
-Release Please opens a release PR on `main` from `feat:`/`fix:` PR titles; CI
-auto-merges it. The merge updates the `pyproject.toml` and `uv.lock` versions and
-`CHANGELOG.md`. The shared tag automation creates the annotated tag and
-`publish.yml` builds with `uv build` and publishes the GitHub Release with the
-wheel and sdist; both are activated in a follow-up change, and until then no tag
-or Release is created automatically. Consumer release pins still require
-explicit approval.
-
-Verify the remote tag's dereferenced commit before updating any consumer. On a
-partial publication, reuse the same tag and upload only missing assets; never
-move a released tag. Consumers can roll back by restoring their prior dependency
-and lockfile together. Do not merge consumers until their frozen install works.
+Consumers that still pin a tag up to `v0.10.1` keep installing from this Git repository until they move to the new
+package. Never move a released tag.
